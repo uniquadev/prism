@@ -191,7 +191,7 @@ class Frame:
         )
 
     def text(
-        self, x: float, y: float, text: str, *, colour: str = INK, size: int = 20,
+        self, x: float, y: float, text: str, *, colour: str = INK, size: int = 23,
         anchor: str = "middle", weight: int = 400,
     ) -> None:
         self.add(
@@ -287,11 +287,12 @@ class Frame:
             legend += (
                 f'<line x1="{x}" y1="{y}" x2="{x + 44}" y2="{y}" stroke="{COLOURS[kind]}" '
                 f'stroke-width="3"{dash} marker-end="url(#head-{kind})"/>'
-                f'<text x="{x + 56}" y="{y + 6}" font-size="18" fill="#444">{LEGEND[kind]}</text>'
+                f'<text x="{x + 56}" y="{y + 7}" font-size="21" fill="#444">{LEGEND[kind]}</text>'
             )
-            x += 56 + text_width(LEGEND[kind], 18) + 36
+            x += 56 + text_width(LEGEND[kind], 21) + 36
         path.write_text(
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.width} {self.height}" '
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" height="{self.height}" '
+            f'viewBox="0 0 {self.width} {self.height}" '
             f'font-family="{FONT}"><defs>{heads}</defs>'
             f'<rect width="{self.width}" height="{self.height}" fill="#fff"/>'
             + "".join(self.parts) + legend + "</svg>\n",
