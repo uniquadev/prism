@@ -1,59 +1,59 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
   "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="440.710938pt" height="149.262187pt" viewBox="0 0 440.710938 149.262187" xmlns="http://www.w3.org/2000/svg" version="1.1">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="454.519375pt" height="206.862188pt" viewBox="0 0 454.519375 206.862188" xmlns="http://www.w3.org/2000/svg" version="1.1">
  <defs>
   <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
  </defs>
  <g id="figure_1">
   <g id="patch_1">
-   <path d="M 0 149.262187 
-L 440.710938 149.262187 
-L 440.710938 0 
+   <path d="M 0 206.862188 
+L 454.519375 206.862188 
+L 454.519375 0 
 L 0 0 
 z
 " style="fill: #ffffff"/>
   </g>
   <g id="axes_1">
    <g id="patch_2">
-    <path d="M 174.784688 118.097617 
-L 431.080938 118.097617 
-L 431.080938 2.88 
-L 174.784688 2.88 
+    <path d="M 179.233125 175.697617 
+L 444.889375 175.697617 
+L 444.889375 2.88 
+L 179.233125 2.88 
 z
 " style="fill: #ffffff"/>
    </g>
    <g id="patch_3">
-    <path d="M 174.784688 34.302987 
-L 359.647511 34.302987 
-L 359.647511 18.591493 
-L 174.784688 18.591493 
+    <path d="M 179.233125 50.012077 
+L 370.847183 50.012077 
+L 370.847183 26.446039 
+L 179.233125 26.446039 
 z
-" clip-path="url(#p4d609713e8)" style="fill: #185d78"/>
+" clip-path="url(#p9931350b5c)" style="fill: #185d78"/>
    </g>
    <g id="patch_4">
-    <path d="M 174.784688 60.488809 
-L 398.622848 60.488809 
-L 398.622848 44.777315 
-L 174.784688 44.777315 
+    <path d="M 179.233125 89.288809 
+L 411.245908 89.288809 
+L 411.245908 65.72277 
+L 179.233125 65.72277 
 z
-" clip-path="url(#p4d609713e8)" style="fill: #6f98ac"/>
+" clip-path="url(#p9931350b5c)" style="fill: #6f98ac"/>
    </g>
    <g id="patch_5">
-    <path d="M 174.784688 86.674631 
-L 396.773854 86.674631 
-L 396.773854 70.963137 
-L 174.784688 70.963137 
+    <path d="M 179.233125 128.56554 
+L 409.329388 128.56554 
+L 409.329388 104.999501 
+L 179.233125 104.999501 
 z
-" clip-path="url(#p4d609713e8)" style="fill: #6f98ac"/>
+" clip-path="url(#p9931350b5c)" style="fill: #6f98ac"/>
    </g>
    <g id="patch_6">
-    <path d="M 174.784688 112.860453 
-L 365.121267 112.860453 
-L 365.121267 97.14896 
-L 174.784688 97.14896 
+    <path d="M 179.233125 167.842271 
+L 376.520842 167.842271 
+L 376.520842 144.276232 
+L 179.233125 144.276232 
 z
-" clip-path="url(#p4d609713e8)" style="fill: #6f98ac"/>
+" clip-path="url(#p9931350b5c)" style="fill: #6f98ac"/>
    </g>
    <g id="matplotlib.axis_1">
     <g id="xtick_1">
@@ -64,143 +64,147 @@ L 0 3.5
 " style="stroke: #000000; stroke-width: 0.8"/>
       </defs>
       <g>
-       <use xlink:href="#mdfdc038e21" x="174.784688" y="118.097617" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mdfdc038e21" x="179.233125" y="175.697617" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_1">
-      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="174.784688" y="131.337852" transform="rotate(-0 174.784688 131.337852)">0</text>
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="179.233125" y="188.937852" transform="rotate(-0 179.233125 188.937852)">0</text>
      </g>
     </g>
     <g id="xtick_2">
      <g id="line2d_2">
       <g>
-       <use xlink:href="#mdfdc038e21" x="211.398438" y="118.097617" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mdfdc038e21" x="217.184018" y="175.697617" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_2">
-      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="211.398438" y="131.337852" transform="rotate(-0 211.398438 131.337852)">20</text>
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="217.184018" y="188.937852" transform="rotate(-0 217.184018 188.937852)">20</text>
      </g>
     </g>
     <g id="xtick_3">
      <g id="line2d_3">
       <g>
-       <use xlink:href="#mdfdc038e21" x="248.012188" y="118.097617" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mdfdc038e21" x="255.134911" y="175.697617" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_3">
-      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="248.012188" y="131.337852" transform="rotate(-0 248.012188 131.337852)">40</text>
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="255.134911" y="188.937852" transform="rotate(-0 255.134911 188.937852)">40</text>
      </g>
     </g>
     <g id="xtick_4">
      <g id="line2d_4">
       <g>
-       <use xlink:href="#mdfdc038e21" x="284.625938" y="118.097617" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mdfdc038e21" x="293.085804" y="175.697617" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_4">
-      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="284.625938" y="131.337852" transform="rotate(-0 284.625938 131.337852)">60</text>
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="293.085804" y="188.937852" transform="rotate(-0 293.085804 188.937852)">60</text>
      </g>
     </g>
     <g id="xtick_5">
      <g id="line2d_5">
       <g>
-       <use xlink:href="#mdfdc038e21" x="321.239688" y="118.097617" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mdfdc038e21" x="331.036696" y="175.697617" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_5">
-      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="321.239688" y="131.337852" transform="rotate(-0 321.239688 131.337852)">80</text>
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="331.036696" y="188.937852" transform="rotate(-0 331.036696 188.937852)">80</text>
      </g>
     </g>
     <g id="xtick_6">
      <g id="line2d_6">
       <g>
-       <use xlink:href="#mdfdc038e21" x="357.853438" y="118.097617" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mdfdc038e21" x="368.987589" y="175.697617" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_6">
-      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="357.853438" y="131.337852" transform="rotate(-0 357.853438 131.337852)">100</text>
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="368.987589" y="188.937852" transform="rotate(-0 368.987589 188.937852)">100</text>
      </g>
     </g>
     <g id="xtick_7">
      <g id="line2d_7">
       <g>
-       <use xlink:href="#mdfdc038e21" x="394.467188" y="118.097617" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mdfdc038e21" x="406.938482" y="175.697617" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_7">
-      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="394.467188" y="131.337852" transform="rotate(-0 394.467188 131.337852)">120</text>
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="406.938482" y="188.937852" transform="rotate(-0 406.938482 188.937852)">120</text>
      </g>
     </g>
     <g id="xtick_8">
      <g id="line2d_8">
       <g>
-       <use xlink:href="#mdfdc038e21" x="431.080938" y="118.097617" style="stroke: #000000; stroke-width: 0.8"/>
+       <use xlink:href="#mdfdc038e21" x="444.889375" y="175.697617" style="stroke: #000000; stroke-width: 0.8"/>
       </g>
      </g>
      <g id="text_8">
-      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="431.080938" y="131.337852" transform="rotate(-0 431.080938 131.337852)">140</text>
+      <text style="font-size: 9px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="444.889375" y="188.937852" transform="rotate(-0 444.889375 188.937852)">140</text>
      </g>
     </g>
     <g id="text_9">
-     <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="302.932813" y="144.223984" transform="rotate(-0 302.932813 144.223984)">Velocità sostenuta per flusso (Gbit/s)</text>
+     <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: middle" x="312.06125" y="201.823984" transform="rotate(-0 312.06125 201.823984)">Velocità sostenuta per flusso (Gbit/s)</text>
     </g>
    </g>
    <g id="matplotlib.axis_2">
     <g id="ytick_1">
      <g id="line2d_9"/>
      <g id="text_10">
-      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: end" x="171.284688" y="29.919115" transform="rotate(-0 171.284688 29.919115)">Ingresso DATA, FP32 (il più lento)</text>
+      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif" transform="translate(34.87375 36.775201)">Ingresso DATA, FP32 (il più lento)</text>
+      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif" transform="translate(103.812812 47.376177)">payload numerico</text>
      </g>
     </g>
     <g id="ytick_2">
      <g id="line2d_10"/>
      <g id="text_11">
-      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: end" x="171.284688" y="56.104937" transform="rotate(-0 171.284688 56.104937)">Uscita RESULT, nativi o AUTO</text>
+      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif" transform="translate(31.870625 76.051932)">Uscita RESULT, un formato per tile</text>
+      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif" transform="translate(38.99875 86.652908)">nativi o AUTO, payload numerico</text>
      </g>
     </g>
     <g id="ytick_3">
      <g id="line2d_11"/>
      <g id="text_12">
-      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: end" x="171.284688" y="82.290759" transform="rotate(-0 171.284688 82.290759)">Uscita RESULT, Kulisch</text>
+      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif" transform="translate(75.458125 115.328663)">Uscita RESULT, Kulisch</text>
+      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif" transform="translate(103.812812 125.92964)">payload numerico</text>
      </g>
     </g>
     <g id="ytick_4">
      <g id="line2d_12"/>
      <g id="text_13">
-      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: end" x="171.284688" y="108.476581" transform="rotate(-0 171.284688 108.476581)">Uscita RESULT, AUTO sparso (peggiore)</text>
+      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif" transform="translate(2.88 154.605394)">Uscita RESULT, AUTO, pochi valori esatti</text>
+      <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif" transform="translate(62.72375 165.206371)">tile peggiore, byte dei frame</text>
      </g>
     </g>
    </g>
    <g id="line2d_13">
-    <path d="M 357.853438 118.097617 
-L 357.853438 2.88 
-" clip-path="url(#p4d609713e8)" style="fill: none; stroke-dasharray: 3.7,1.6; stroke-dashoffset: 0; stroke: #202020"/>
+    <path d="M 368.987589 175.697617 
+L 368.987589 2.88 
+" clip-path="url(#p9931350b5c)" style="fill: none; stroke-dasharray: 3.7,1.6; stroke-dashoffset: 0; stroke: #202020"/>
    </g>
    <g id="patch_7">
-    <path d="M 174.784688 118.097617 
-L 431.080938 118.097617 
+    <path d="M 179.233125 175.697617 
+L 444.889375 175.697617 
 " style="fill: none; stroke: #000000; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/>
    </g>
    <g id="text_14">
-    <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: start; fill: #202020" x="362.393543" y="28.834935" transform="rotate(-0 362.393543 28.834935)">100,98</text>
+    <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: start; fill: #202020" x="373.6935" y="40.616753" transform="rotate(-0 373.6935 40.616753)">100,98</text>
    </g>
    <g id="text_15">
-    <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: start; fill: #202020" x="401.368879" y="55.020757" transform="rotate(-0 401.368879 55.020757)">122,27</text>
+    <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: start; fill: #202020" x="414.092225" y="79.893485" transform="rotate(-0 414.092225 79.893485)">122,27</text>
    </g>
    <g id="text_16">
-    <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: start; fill: #202020" x="399.519885" y="81.206579" transform="rotate(-0 399.519885 81.206579)">121,26</text>
+    <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: start; fill: #202020" x="412.175705" y="119.170216" transform="rotate(-0 412.175705 119.170216)">121,26</text>
    </g>
    <g id="text_17">
-    <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: start; fill: #202020" x="367.867298" y="107.392401" transform="rotate(-0 367.867298 107.392401)">103,97</text>
+    <text style="font-size: 10px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: start; fill: #202020" x="379.367158" y="158.446947" transform="rotate(-0 379.367158 158.446947)">103,97</text>
    </g>
    <g id="text_18">
-    <text style="font-size: 9.5px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: end; fill: #202020" x="356.02275" y="11.69959" transform="rotate(-0 356.02275 11.69959)">requisito di 100 Gbit/s</text>
+    <text style="font-size: 9.5px; font-family: 'Times New Roman', 'Times', 'Nimbus Roman', 'STIXGeneral', serif; text-anchor: end; fill: #202020" x="367.090045" y="14.972318" transform="rotate(-0 367.090045 14.972318)">requisito di 100 Gbit/s</text>
    </g>
   </g>
  </g>
  <defs>
-  <clipPath id="p4d609713e8">
-   <rect x="174.784688" y="2.88" width="256.29625" height="115.217617"/>
+  <clipPath id="p9931350b5c">
+   <rect x="179.233125" y="2.88" width="265.65625" height="172.817617"/>
   </clipPath>
  </defs>
 </svg>

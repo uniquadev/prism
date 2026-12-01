@@ -60,8 +60,10 @@ TEXT = {
         "native": "native formats, AUTO", "bound": "100 Gbit/s requirement",
         "axi": "128 Gbit/s AXI limit", "axis": "Sustained rate per stream (Gbit/s)",
         "mixes": "8 tiles, frame bytes",
-        "row_data": "DATA input, FP32 (slowest)", "row_native": "RESULT output, native or AUTO",
-        "row_kulisch": "RESULT output, Kulisch", "row_sparse": "RESULT output, sparse AUTO (worst)",
+        "row_data": "DATA input, FP32 (slowest)\nnumeric payload",
+        "row_native": "RESULT output, one format per tile\nnative or AUTO, numeric payload",
+        "row_kulisch": "RESULT output, Kulisch\nnumeric payload",
+        "row_sparse": "RESULT output, AUTO, a few exact values\nworst tile, frame bytes",
         "output_auto_numbergroup": "Output: AUTO and NumberGroup",
         "kulisch_arithmetic": "Exact sum (Kulisch)",
         "receive_and_control": "Receive and control",
@@ -75,8 +77,10 @@ TEXT = {
         "native": "formati nativi, AUTO", "bound": "requisito di 100 Gbit/s",
         "axi": "limite AXI di 128 Gbit/s", "axis": "Velocità sostenuta per flusso (Gbit/s)",
         "mixes": "8 tile, byte dei frame",
-        "row_data": "Ingresso DATA, FP32 (il più lento)", "row_native": "Uscita RESULT, nativi o AUTO",
-        "row_kulisch": "Uscita RESULT, Kulisch", "row_sparse": "Uscita RESULT, AUTO sparso (peggiore)",
+        "row_data": "Ingresso DATA, FP32 (il più lento)\npayload numerico",
+        "row_native": "Uscita RESULT, un formato per tile\nnativi o AUTO, payload numerico",
+        "row_kulisch": "Uscita RESULT, Kulisch\npayload numerico",
+        "row_sparse": "Uscita RESULT, AUTO, pochi valori esatti\ntile peggiore, byte dei frame",
         "output_auto_numbergroup": "Uscita: AUTO e NumberGroup",
         "kulisch_arithmetic": "Somma esatta (Kulisch)",
         "receive_and_control": "Ricezione e controllo",
@@ -116,7 +120,7 @@ def line_rate(lang: str, output: Path) -> None:
         (t["row_kulisch"], rate["result_numeric_gbps"]["KULISCH"]),
         (t["row_sparse"], min(rate["sparse_auto_axi_gbps"].values())),
     ]
-    fig, ax = plt.subplots(figsize=(6.4, 2.3))
+    fig, ax = plt.subplots(figsize=(6.6, 3.1))
     y = list(range(len(rows)))[::-1]
     ax.barh(y, [v for _, v in rows], color=[BLUE, "#6F98AC", "#6F98AC", "#6F98AC"],
             height=0.6)

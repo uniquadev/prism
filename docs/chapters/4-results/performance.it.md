@@ -12,6 +12,12 @@ aritmetici. La [quinta](#velocita-di-linea-del-profilo-u280) ripete le misure
 di velocità sul profilo U280 a una porta, e l'[ultima](#sulla-scheda-u280)
 esegue il suo bitstream sulla scheda.
 
+!!! info "Simulazione o scheda"
+
+    Le prime cinque sezioni provengono dalla simulazione RTL del core, con un
+    periodo di clock di 4 ns. Solo l'[ultima sezione](#sulla-scheda-u280) misura
+    una Alveo U280 reale, accanto a una simulazione della stessa build della scheda.
+
 ## Throughput DATA
 
 Con 4096 elementi per rank e accumulo Kulisch, INT8 raggiunge **13,65 miliardi
@@ -23,7 +29,7 @@ più valori nei formati più stretti.
 
 ![Elementi DATA accettati al secondo per porta, distinti per formato di ingresso.](../../assets/images/evaluation/throughput_elements-it.svg){ loading=lazy }
 
-<figcaption>Due rank su porte separate, 4096 elementi per rank. I segmenti brevi
+<figcaption>Simulazione RTL. Due rank su porte separate, 4096 elementi per rank. I segmenti brevi
 indicano il limite AXI ideale di 128 Gbit/s, convertito in elementi/s per ogni
 larghezza di ingresso. Il throughput dei valori DATA esclude gli header.</figcaption>
 </figure>
@@ -40,7 +46,7 @@ anche considerare i byte totali, confrontati nella pagina [Traffico](traffic.md)
 
 ![Throughput aggregato dei frame RESULT con uscita AUTO, FP32 e Kulisch.](../../assets/images/evaluation/throughput_result-it.svg){ loading=lazy }
 
-<figcaption>Due rank, 4096 elementi FP32 per rank, accumulo Kulisch. Il throughput
+<figcaption>Simulazione RTL. Due rank, 4096 elementi FP32 per rank, accumulo Kulisch. Il throughput
 conteggia tutti i byte dei frame RESULT durante l'uscita, aggregati sulle due
 porte. La linea di riferimento indica il limite AXI ideale usato nella tesi.</figcaption>
 </figure>
@@ -57,8 +63,9 @@ elementi corrispondono a **2,69 µs e 2,73 µs**, con il periodo assunto di 4 ns
 
 ![Tempo di risposta AllReduce in funzione della lunghezza del vettore, con accumulo Kulisch e FP32 in ordine d'arrivo.](../../assets/images/evaluation/response_by_length-it.svg){ loading=lazy }
 
-<figcaption>Due rank FP32, uscita AUTO. L'asse orizzontale riporta le quattro
-lunghezze misurate—64, 256, 1024 e 4096—con spaziatura logaritmica.</figcaption>
+<figcaption>Simulazione RTL. Due rank FP32, uscita AUTO. L'asse orizzontale
+riporta le quattro lunghezze misurate (64, 256, 1024 e 4096) in scala
+logaritmica.</figcaption>
 </figure>
 
 ## Latenza dell'ultimo contributo
@@ -76,7 +83,7 @@ con 128 e 256 cicli di attesa si ottengono le stesse latenze.
 
 ![Latenza dell'ultimo contributo per otto rank, vettori di 64 e 256 elementi e riferimento EPIC.](../../assets/images/evaluation/final_contribution_latency_8rank-it.svg){ loading=lazy }
 
-<figcaption>Otto rank su una porta full-duplex; periodo simulato di 4 ns.
+<figcaption>Simulazione RTL. Otto rank su una porta full-duplex; periodo di 4 ns.
 Il riferimento EPIC Mode-II in rosso è di circa 230 ns. La fonte non specifica
 la lunghezza del vettore né il beat iniziale della misura.</figcaption>
 </figure>
@@ -100,7 +107,10 @@ uscita, e controlla ogni valore.
 - Payload RESULT: **122,27 Gbit/s** per i risultati nativi e AUTO, 121,26 per
   Kulisch, qualunque sia il formato di ingresso.
 - AUTO con pochi valori esatti tra risultati INT8, il caso più difficile in
-  uscita: **103,97–126,18 Gbit/s** di byte dei frame su otto tile. Il più
+  uscita: **103,97–126,18 Gbit/s** di byte dei frame su otto tile. Se tutti i
+  valori di un tile stanno in un formato, il tile esce come un solo NumberGroup;
+  pochi valori esatti lo dividono in più gruppi, ognuno con il suo header, e in
+  ogni beat escono meno valori. Il più
   lento, con valori esatti nelle lane 16, 32 e 63, è il tile peggiore trovato
   da una ricerca esaustiva sui tile con al più quattro valori esatti.
 
@@ -112,7 +122,7 @@ porta.
 
 ![Velocità sostenute per flusso del profilo U280 rispetto al requisito di 100 Gbit/s.](../../assets/images/evaluation/u280_line_rate-it.svg){ loading=lazy }
 
-<figcaption>Caso più lento misurato per ogni flusso: simulazione RTL, periodo di
+<figcaption>Simulazione RTL. Caso più lento misurato per ogni flusso: periodo di
 4 ns, Kulisch a 280 bit, tutte le 24 coppie di formati. DATA e RESULT contano il
 payload numerico; la barra AUTO sparsa conta i byte dei frame AXI del peggiore di
 otto tile.</figcaption>
@@ -151,7 +161,8 @@ stesso codice verifica e misura entrambe.
 
 ![Velocità RESULT e tempo dall'ultimo DATA al primo RESULT per otto coppie di formati, top della scheda simulato e scheda U280.](../../assets/images/evaluation/u280_board-it.svg){ loading=lazy }
 
-<figcaption>Stesse riduzioni: due rank da 4096 elementi, 250 MHz. Rombi: top
+<figcaption>Scheda U280 e top della scheda simulato, stesse riduzioni: due rank
+da 4096 elementi, 250 MHz. Rombi: top
 della scheda simulato, tempi al MAC. Barre e punti: la scheda, mediane e
 singole esecuzioni; velocità sul clock della NIC, tempi sul clock dell'host.
 Tra parentesi: i frame RESULT per riduzione. Le velocità contano i byte dei

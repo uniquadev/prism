@@ -85,10 +85,10 @@ Fixed FP32 can lose precision.</figcaption>
 
 | Workload | Output values | AUTO, bytes/value | AUTO + compression, bytes/value |
 | --- | ---: | ---: | ---: |
-| Fluid dynamics — cavity01 | 317 | 18.40 | 5.51 |
-| Structural mechanics — bcsstk16 | 4,884 | 3.15 | 2.82 |
-| Language model — QKV | 384 | 32.70 | 4.82 |
-| Language model — MLP | 512 | 32.53 | 4.45 |
+| Fluid dynamics (cavity01) | 317 | 18.40 | 5.51 |
+| Structural mechanics (bcsstk16) | 4,884 | 3.15 | 2.82 |
+| Language model (QKV) | 384 | 32.70 | 4.82 |
+| Language model (MLP) | 512 | 32.53 | 4.45 |
 
 The compressed QKV and MLP solutions remain entirely Kulisch, using RANGE and MASK.
 Native-format compression saves another 24 bytes for `bcsstk16`, without

@@ -89,10 +89,10 @@ valore, esclusi gli overhead. FP32 fisso può perdere precisione.</figcaption>
 
 | Carico | Valori di uscita | AUTO, byte/valore | AUTO + compressione, byte/valore |
 | --- | ---: | ---: | ---: |
-| Fluidodinamica — cavity01 | 317 | 18,40 | 5,51 |
-| Meccanica strutturale — bcsstk16 | 4.884 | 3,15 | 2,82 |
-| Modello linguistico — QKV | 384 | 32,70 | 4,82 |
-| Modello linguistico — MLP | 512 | 32,53 | 4,45 |
+| Fluidodinamica (cavity01) | 317 | 18,40 | 5,51 |
+| Meccanica strutturale (bcsstk16) | 4.884 | 3,15 | 2,82 |
+| Modello linguistico (QKV) | 384 | 32,70 | 4,82 |
+| Modello linguistico (MLP) | 512 | 32,53 | 4,45 |
 
 Le soluzioni compresse di QKV e MLP mantengono tutti i valori in Kulisch,
 usando RANGE e MASK. La compressione dei formati nativi aggiunge un risparmio

@@ -194,7 +194,7 @@ def plot(run_dir: Path, output: Path | None = None) -> None:
             axis.spines[["top", "right"]].set_visible(False)
             axis.tick_params(axis="x", labelsize=8)
             axis.set_ylim(bottom=0)
-        fig.suptitle(f"{manifest['collective'].title()} SUM — software packet model")
+        fig.suptitle(f"{manifest['collective'].title()} SUM: software packet model")
         fig.savefig(destination / "traffic.svg")
         fig.savefig(destination / "traffic.png", dpi=180)
         plt.close(fig)

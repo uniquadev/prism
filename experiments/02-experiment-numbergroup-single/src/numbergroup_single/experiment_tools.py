@@ -163,7 +163,7 @@ def plot(run_dir: Path, output: Path | None = None) -> None:
             axis.grid(axis="x", alpha=0.2)
         figure.suptitle(
             f"SINGLE {manifest['input_format']}→{manifest['output_format']}, "
-            f"{manifest['elements_per_rank']} elements — simulated, not routed"
+            f"{manifest['elements_per_rank']} elements, simulated, not routed"
         )
         figure.savefig(destination / "single.svg")
         figure.savefig(destination / "single.png", dpi=180)
