@@ -1,0 +1,98 @@
+[
+  {
+    "clock": "mac",
+    "control_round_trip_min_ns": 121.0560000000005,
+    "correct": true,
+    "final_latency_ns": 1707.2000000000007,
+    "input_format": "FP32",
+    "output_format": "FP32",
+    "repetition": 0,
+    "result_frame_bytes": 17104,
+    "result_frames": 12,
+    "result_rate_gbps": 100.19408665843268
+  },
+  {
+    "clock": "mac",
+    "control_round_trip_min_ns": 117.9519999999975,
+    "correct": true,
+    "final_latency_ns": 800.8319999999949,
+    "input_format": "FP32",
+    "output_format": "AUTO",
+    "repetition": 0,
+    "result_frame_bytes": 4276,
+    "result_frames": 3,
+    "result_rate_gbps": 102.23367697594281
+  },
+  {
+    "clock": "mac",
+    "control_round_trip_min_ns": 117.95200000000477,
+    "correct": true,
+    "final_latency_ns": 723.2319999999963,
+    "input_format": "FP32",
+    "output_format": "KULISCH",
+    "repetition": 0,
+    "result_frame_bytes": 155136,
+    "result_frames": 128,
+    "result_rate_gbps": 100.61353153675164
+  },
+  {
+    "clock": "mac",
+    "control_round_trip_min_ns": 124.16000000000349,
+    "correct": true,
+    "final_latency_ns": 1700.9919999999984,
+    "input_format": "BF16",
+    "output_format": "BF16",
+    "repetition": 0,
+    "result_frame_bytes": 8552,
+    "result_frames": 6,
+    "result_rate_gbps": 100.36221788799271
+  },
+  {
+    "clock": "mac",
+    "control_round_trip_min_ns": 121.05600000001141,
+    "correct": true,
+    "final_latency_ns": 1700.9919999999984,
+    "input_format": "FP16",
+    "output_format": "FP16",
+    "repetition": 0,
+    "result_frame_bytes": 8552,
+    "result_frames": 6,
+    "result_rate_gbps": 100.36221788799017
+  },
+  {
+    "clock": "mac",
+    "control_round_trip_min_ns": 121.05600000001141,
+    "correct": true,
+    "final_latency_ns": 1691.679999999993,
+    "input_format": "INT8",
+    "output_format": "INT8",
+    "repetition": 0,
+    "result_frame_bytes": 4276,
+    "result_frames": 3,
+    "result_rate_gbps": 99.47060462524541
+  },
+  {
+    "clock": "mac",
+    "control_round_trip_min_ns": 117.95200000000477,
+    "correct": true,
+    "final_latency_ns": 788.416000000012,
+    "input_format": "INT8",
+    "output_format": "AUTO",
+    "repetition": 0,
+    "result_frame_bytes": 4276,
+    "result_frames": 3,
+    "result_rate_gbps": 99.47060462524541
+  },
+  {
+    "clock": "mac",
+    "control_round_trip_min_ns": 117.95199999999022,
+    "correct": true,
+    "final_latency_ns": 710.8160000000062,
+    "input_format": "BF16",
+    "output_format": "KULISCH",
+    "repetition": 0,
+    "result_frame_bytes": 155136,
+    "result_frames": 128,
+    "result_rate_gbps": 100.56351238112816
+  }
+]

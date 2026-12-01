@@ -1,0 +1,103 @@
+{
+  "backend": "sim",
+  "elements_per_rank": 4096,
+  "experiment": "06-experiment-u280-board",
+  "measurement_points": {
+    "mac": "the MAC stream ports of prism_u280_top, at the last beat of each frame"
+  },
+  "pairs": [
+    [
+      "FP32",
+      "FP32"
+    ],
+    [
+      "FP32",
+      "AUTO"
+    ],
+    [
+      "FP32",
+      "KULISCH"
+    ],
+    [
+      "BF16",
+      "BF16"
+    ],
+    [
+      "FP16",
+      "FP16"
+    ],
+    [
+      "INT8",
+      "INT8"
+    ],
+    [
+      "INT8",
+      "AUTO"
+    ],
+    [
+      "BF16",
+      "KULISCH"
+    ]
+  ],
+  "provenance": {
+    "git_dirty": true,
+    "git_revision": "31b9efaf72a627b4aa4331c522adaef79798e26c",
+    "platform": "Linux",
+    "python": "3.13.9",
+    "sources": {
+      "experiments/06-experiment-u280-board/experiment.py": "558090b911a841c4aa072e07e527437f253d3c3fde3cd29d41e5cd8d00e13cd6",
+      "experiments/06-experiment-u280-board/pcap_times.py": "f442bb6632821b68d57c1ec4d73d1a059bbfd1568772cf289703edc1de81fc8e",
+      "experiments/06-experiment-u280-board/plot_figures.py": "ec7a426a7fbdaa67f562e5b34a2a8873adc76feda5d555fa8f76b2df4469f211",
+      "experiments/06-experiment-u280-board/pyproject.toml": "cdd57a838ea50c5af4ee4ed918f656a03e3f9188d5b1488cea3afac488d88492",
+      "experiments/06-experiment-u280-board/src/u280_board/__init__.py": "5cb5cce02c22f051a5a969e05345f5a94f3919089d51fb0536ea4cfe99088ac3",
+      "experiments/06-experiment-u280-board/src/u280_board/board.py": "3e1349b8f70bc505f6ce7bf3eb2365c651d12dfd226e4c010313050b27c187c8",
+      "experiments/06-experiment-u280-board/src/u280_board/experiment_tools.py": "090328e079b9ebf50b65f5c8509468235f5c5617af22d56b41b34fc9f16dee14",
+      "experiments/06-experiment-u280-board/src/u280_board/rtl_callback.py": "682b61f11776147794ce4409e6d3d25ce62790a6cd9010194a9ddd5176a22fea",
+      "experiments/06-experiment-u280-board/src/u280_board/timing.py": "70b4b7603547060954fc4d1496f16b3be5fe69ce11bcd3ccd69e60cdaaf0a85f",
+      "experiments/06-experiment-u280-board/src/u280_board/workload.py": "5cf9fd88f35f7dc4dcfd0b523e4d186e2f87395ec2fe1a795d3d98395632401e",
+      "experiments/06-experiment-u280-board/uv.lock": "91bf18d3829d4c8e2d55a0e25178b1e8475a62e5649f058b6cf7e1adb7130197",
+      "experiments/run/src/prism_experiments/__init__.py": "55c53e3f9174ed8289a5fc85c6aad7c8db40b1f5739919e0b5ced0378509946f",
+      "experiments/run/src/prism_experiments/artifacts.py": "ad17f7c21d98cb0fe55599cc3fff1e9c9e310aae9028ce9112ff897b35efcdbd",
+      "experiments/run/src/prism_experiments/rtl.py": "448d03a308b73a4ad4d07d3e009ee3d587509e00588ce4d55baf257e9a68bbf7",
+      "repo/prism-ccl/src/prism_ccl/__init__.py": "972e858d5113b813b0ddf9406b157634e6ae01ebd654ec96a7ae389fbdd03439",
+      "repo/prism-ccl/src/prism_ccl/analysis/__init__.py": "052d10b87877ccde969d23d50a3d196fef9a09a5753fdca0b1d556274954ccfd",
+      "repo/prism-ccl/src/prism_ccl/analysis/mtu.py": "11cbe82c1360b2a0ce7920ac8a220653c98d2f0bf20638cbe7d3fff511fcecaa",
+      "repo/prism-ccl/src/prism_ccl/analysis/pcap.py": "5c5e7ab32514c5321f0b13ee75ab3845a923f416e515e0f891534727c1c5f514",
+      "repo/prism-ccl/src/prism_ccl/application/__init__.py": "5d5da571f994ca824a15a7119ab85384c6819df6f802abb7f4cae7f994aec95c",
+      "repo/prism-ccl/src/prism_ccl/application/node.py": "a7c64ff8c5299d54c503a1cf6a8a4c1aec4aaeab402c128a2390a632da156c8b",
+      "repo/prism-ccl/src/prism_ccl/application/packing.py": "dbae1aa2eb76ebc64eed359cd7faa465357ea351ed42406db6f264f2c049723b",
+      "repo/prism-ccl/src/prism_ccl/application/reordering.py": "cd1bbb99779e09ffbf2e57e21bd5c9ce26fbd37a5e5c89afd93ba6c7c748672e",
+      "repo/prism-ccl/src/prism_ccl/application/single.py": "a5b79149b5d569f79bc770abe922bdd1c2c7f51386a80dc005b266287e131e7a",
+      "repo/prism-ccl/src/prism_ccl/application/software.py": "359a56d3c366ec3d0a4d1df4288452706d102063464f984ad6060971b3ad1569",
+      "repo/prism-ccl/src/prism_ccl/application/window.py": "cfbf33be2aa2388f470276221aedf6221f7eddada16f3ba95b1899b0190929e6",
+      "repo/prism-ccl/src/prism_ccl/board.py": "7d6ad75b0f50d54425abc000a503520985dc829bdb8370004d09f9c5b03f93b1",
+      "repo/prism-ccl/src/prism_ccl/cli/__init__.py": "e7d96be66b8c389aa4218ab7f96b02d1f0eb589a8c3b64b27c38a5f0ab234e17",
+      "repo/prism-ccl/src/prism_ccl/cli/pcap_dump.py": "c518e97e6ee76b3ccc51dccd25a3d737fa8ff00395add3db70cd4ed47e443868",
+      "repo/prism-ccl/src/prism_ccl/cli/probe.py": "ab570cda6a618acd1c5ffa4a0c54267a8d8b46363293cf223ec506a26675244d",
+      "repo/prism-ccl/src/prism_ccl/cli/single_run.py": "dbb15238bc1c7fb2708f68c5ad6dc7c11b8040c9bba740ac21e89ed1ea7ffffe",
+      "repo/prism-ccl/src/prism_ccl/domain/__init__.py": "16c6f157127567e97df638645233df1d50b01eb5eff2872b7feace51d249b442",
+      "repo/prism-ccl/src/prism_ccl/domain/capabilities.py": "55d582f7f230f848fc10c26e447ea0e7b84a9fae57f75fea874bd7705ca37b0f",
+      "repo/prism-ccl/src/prism_ccl/domain/ethernet.py": "fbb92b5c8d2c627c4a1416121b1a0ec6de71406f273165a11e162525522357b6",
+      "repo/prism-ccl/src/prism_ccl/domain/model.py": "95f943f4d9a00609d90dd5dceab63fdb1ea8754c454505e27ee7cd8dd6e8d955",
+      "repo/prism-ccl/src/prism_ccl/domain/numbers.py": "7f72c69dd5c7f7d9a74906c4003ef91984ed59738228e9857c1d7666cee076d9",
+      "repo/prism-ccl/src/prism_ccl/domain/topology.py": "b9d1fa623ff742075845f8534a147e85ce4bb5d075965cb1c4d778ce9adea5fa",
+      "repo/prism-ccl/src/prism_ccl/examples.py": "a66abf4a15f709b98925806a10a3f56354df0b00e0a82c9fd52298bfee2100e0",
+      "repo/prism-ccl/src/prism_ccl/transport/__init__.py": "d799aadb8a4b2c1ffac92b2cbfd5f8415338355191bf847eb17bd2c818fe72b9",
+      "repo/prism-ccl/src/prism_ccl/transport/raw.py": "09f4bf6fec48e124ffe0129e3f49e546deb0a52cd05fb333d32cf9fd7094a815",
+      "repo/prism-ccl/src/prism_ccl/wire/__init__.py": "521bf2c78361739c877a3eea2acc76548d8e2f315e0149827a61ebbfc524370e",
+      "repo/prism-ccl/src/prism_ccl/wire/capabilities.py": "e001045885e0b039f92c2c95fdbc9a0f5da4d46e1f3d64a340b2cfa72cc81426",
+      "repo/prism-ccl/src/prism_ccl/wire/control.py": "3eff0baed56d26565abf1f39603dd566104946c07c6c02a716fbede14d45290d",
+      "repo/prism-ccl/src/prism_ccl/wire/data.py": "e089510229f30be30f9bd48ef62870445767af2cf653a1f4ac2f5d6fdd25d2b2",
+      "repo/prism-ccl/src/prism_ccl/wire/masks.py": "05441c634233e812abc6a528aefb487a4034c7408135bc409f2155ec502d8f3a",
+      "repo/prism-ccl/src/prism_ccl/wire/progress.py": "073c3b29948af4ded139df54a76e02280b755184beafbac58b9006ba6f4b012a",
+      "repo/prism-ccl/src/prism_ccl/world.py": "6501fe8c5fccb5ac8816f4cf3a70186e1b8ccadc7cc7e8cae9ef284c84010d93",
+      "repo/prism-hdl/verification/ccl/__init__.py": "389c6d8a2601691da5ad428a7e7353e9f5b2ff2c3d1c726c4f3f77b63f377a24",
+      "repo/prism-hdl/verification/ccl/capture.py": "353e77e0a335d15995461576e9bfa9bc3a9fcdf77e4d2d16faad99da6c9a2db1",
+      "repo/prism-hdl/verification/ccl/examples.py": "1c8905d4bce4356a29be3fa350848c10641c621ee15170d30d7d27d236c5c23c",
+      "repo/prism-hdl/verification/ccl/world.py": "b9688472132b81e35e091c860c73c0fee1695e3cea70ac98b52ce1db7dc2d5e8"
+    }
+  },
+  "repetitions": 1,
+  "schema_version": 1,
+  "status": "complete"
+}

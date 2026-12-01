@@ -1,0 +1,6 @@
+<testsuites name="results">
+  <testsuite name="all" package="all">
+    <property name="random_seed" value="1796142352" />
+    <testcase name="measure_board_top" classname="src.u280_board.rtl_callback" file="/work/experiments/06-experiment-u280-board/src/u280_board/rtl_callback.py" lineno="131" time="559.1056959629059" sim_time_ns="122340.512" ratio_time="218.81464074391533" />
+  </testsuite>
+</testsuites>

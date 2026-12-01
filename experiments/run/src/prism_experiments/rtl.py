@@ -24,6 +24,7 @@ class RtlDevice:
     sources: tuple[Path, ...]
     parameters: Mapping[str, int] = field(default_factory=dict)
     clock_period_ns: int = 4
+    build_args: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.top.isidentifier() or self.clock_period_ns <= 0 or not self.sources:
@@ -35,6 +36,7 @@ class RtlDevice:
             raise ValueError("RTL parameters must have identifier names and integer values")
         object.__setattr__(self, "parameters", MappingProxyType(dict(self.parameters)))
         object.__setattr__(self, "sources", tuple(self.sources))
+        object.__setattr__(self, "build_args", tuple(self.build_args))
         if len(set(path.resolve() for path in self.sources)) != len(self.sources):
             raise ValueError("duplicate RTL source")
         for path in self.sources:
@@ -75,7 +77,7 @@ def run_cocotb(
         "cocotb": version("cocotb"),
         "python": portable(sys.executable, root),
         "runtime": portable(Path(cocotb.__file__).parent, root),
-        "build_args": ["--timing", "-Wno-fatal", "-Wno-MULTITOP"],
+        "build_args": ["--timing", "-Wno-fatal", "-Wno-MULTITOP", *device.build_args],
         "sources": {str(path): hashlib.sha256(data).hexdigest() for path, data in blobs},
     }
     fingerprint = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
