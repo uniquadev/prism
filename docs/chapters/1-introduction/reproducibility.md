@@ -88,7 +88,7 @@ where \(p\) is the significand precision including the hidden bit, \(M\) is the 
 
 A Kulisch-style scalar-sum accumulator chooses this smallest unit as its fixed-point least significant bit. Each incoming floating-point operand is deposited into the corresponding fixed-point position. Since the intermediate representation is exact integer state, adding two deposits is associative and commutative up to the capacity of the accumulator. The final floating-point result is produced by normalizing the exact integer sum and rounding once according to the selected rounding mode.
 
-<figure id="fig-kulisch-register" markdown="span">
+<figure id="fig-kulisch-register" class="architecture-figure" markdown="span">
 
 ![1 and 2⁻²⁴ as the integers 2¹⁴⁹ and 2¹²⁵ in the same FP32 Kulisch register.](../../assets/images/architecture/kulisch-register-en.svg){ loading=lazy }
 

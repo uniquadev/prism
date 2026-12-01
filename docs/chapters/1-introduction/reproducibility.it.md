@@ -116,7 +116,7 @@ corrispondente; la rappresentazione intermedia intera rende la somma associativa
 e commutativa entro la capacità dell'accumulatore. Il risultato floating-point
 si ottiene normalizzando la somma esatta e arrotondandola una sola volta.
 
-<figure id="fig-kulisch-register" markdown="span">
+<figure id="fig-kulisch-register" class="architecture-figure" markdown="span">
 
 ![1 e 2⁻²⁴ come interi 2¹⁴⁹ e 2¹²⁵ nello stesso registro Kulisch FP32.](../../assets/images/architecture/kulisch-register-it.svg){ loading=lazy }
 

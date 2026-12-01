@@ -4,6 +4,10 @@ description: "Decodificare i frame PRISM CONTROL, DATA e RESULT in Wireshark con
 
 # Ispezionare il traffico PRISM con Wireshark
 
+<figure class="architecture-figure" markdown="span">
+  ![Il dissector PRISM che decodifica frame CONTROL, DATA e RESULT in Wireshark](../../assets/images/getting-started/wireshark_all_ports_fp32_arrival.png){ loading=lazy }
+</figure>
+
 PRISM include il dissector Lua `repo/prism-ccl/wireshark/prism.lua` per il
 formato wire 2.0. Decodifica gli header CONTROL, DATA, RESULT e PROGRESS e i
 NumberGroup di DATA/RESULT. I filtri di visualizzazione usano `prism.*`;

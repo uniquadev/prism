@@ -4,8 +4,8 @@ description: "Decode PRISM CONTROL, DATA and RESULT frames in Wireshark with the
 
 # Inspect PRISM traffic with Wireshark
 
-<figure markdown="span">
-  ![PRISM Wireshark Plugin Overview](../../assets/images/getting-started/wireshark_all_ports_fp32_arrival.png){ loading=lazy }
+<figure class="architecture-figure" markdown="span">
+  ![The PRISM dissector decoding CONTROL, DATA and RESULT frames in Wireshark](../../assets/images/getting-started/wireshark_all_ports_fp32_arrival.png){ loading=lazy }
 </figure>
 
 PRISM includes the Lua dissector `repo/prism-ccl/wireshark/prism.lua` for the
