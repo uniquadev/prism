@@ -6,20 +6,31 @@ import struct
 from dataclasses import dataclass
 from enum import IntEnum
 
+from ..domain.ethernet import CONTROL_ENDPOINT, NO_ENDPOINT, MacAddress
 from ..domain.model import (
     AccumulatorPolicy,
     CollectiveKind,
     ConcreteFormat,
+    NodeRole,
     OperationKey,
     PartialWirePolicy,
     ResultWirePolicy,
 )
-from .data import ETHERTYPE, MIN_ETHERNET_FRAME_BYTES, VERSION_MAJOR, VERSION_MINOR, PacketClass
+from .data import (
+    CLASS_HEADER_OFFSET,
+    CONTROL_WORD_BYTES,
+    MIN_ETHERNET_FRAME_BYTES,
+    PacketClass,
+    build_frame,
+    is_frame_of,
+)
+from .masks import BindingFlags, FormatMask
 
 CONTROL_HEADER_BYTES = 32
+# A CONTROL body starts after the Ethernet header, the control word and the header.
+CONTROL_BODY_OFFSET = CLASS_HEADER_OFFSET + CONTROL_HEADER_BYTES
 CONTEXT_FIXED_BYTES = 48
 ENDPOINT_BINDING_BYTES = 24
-_ETHERNET = struct.Struct("!6s6sH")
 _CONTROL = struct.Struct("!QHHHIIHHBBHBB")
 _CONTEXT = struct.Struct("!BBBBHIHI IHHBBBBBBH")
 _CONTEXT_EXTENSION = struct.Struct("!6sHI B3s")
@@ -41,13 +52,6 @@ class ControlCommand(IntEnum):
     CAPS_RESPONSE = 0x08
 
 
-class NodeRole(IntEnum):
-    SINGLE = 0x01
-    LEAF = 0x02
-    INTERNAL = 0x03
-    ROOT = 0x04
-
-
 class ControlStatus(IntEnum):
     OK = 0
     INVALID = 1
@@ -64,39 +68,36 @@ class PeerKind(IntEnum):
     PRISM = 2
 
 
-_FORMAT_BIT = {
-    ConcreteFormat.INT8: 1 << 0,
-    ConcreteFormat.FP16: 1 << 1,
-    ConcreteFormat.BF16: 1 << 2,
-    ConcreteFormat.FP32: 1 << 3,
-    ConcreteFormat.KULISCH: 1 << 4,
-}
-
-
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class EndpointBindingRecord:
     local_endpoint: int
     peer_endpoint: int
     local_port: int
     peer_kind: PeerKind
-    peer_mac: bytes
+    peer_mac: MacAddress
     rank_id: int | None
     original_terms: int
     formats: frozenset[ConcreteFormat]
     result_enabled: bool = False
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "peer_mac", MacAddress(self.peer_mac))
+
     def pack(self) -> bytes:
         if (
-            not 0 <= self.local_endpoint < 0xFFFF
-            or not 0 <= self.peer_endpoint < 0xFFFF
+            not 0 <= self.local_endpoint < NO_ENDPOINT
+            or not 0 <= self.peer_endpoint < NO_ENDPOINT
             or not 0 <= self.local_port < 1 << 16
-            or len(self.peer_mac) != 6
             or not 0 <= self.original_terms < 1 << 32
             or not self.formats
         ):
             raise ValueError("invalid endpoint binding")
         if self.peer_kind == PeerKind.RANK:
-            if self.rank_id is None or not 0 <= self.rank_id < 0xFFFF or self.original_terms != 1:
+            if (
+                self.rank_id is None
+                or not 0 <= self.rank_id < NO_ENDPOINT
+                or self.original_terms != 1
+            ):
                 raise ValueError("rank binding needs one identified original term")
             if len(self.formats) != 1 or ConcreteFormat.KULISCH in self.formats:
                 raise ValueError("rank binding needs one native format")
@@ -107,11 +108,11 @@ class EndpointBindingRecord:
             self.peer_endpoint,
             self.local_port,
             int(self.peer_kind),
-            int(self.result_enabled),
+            BindingFlags.RESULT_ENABLED if self.result_enabled else BindingFlags(0),
             self.peer_mac,
-            0xFFFF if self.rank_id is None else self.rank_id,
+            NO_ENDPOINT if self.rank_id is None else self.rank_id,
             self.original_terms,
-            sum(_FORMAT_BIT[fmt] for fmt in self.formats),
+            FormatMask.of(self.formats),
             bytes(3),
         )
 
@@ -120,25 +121,25 @@ class EndpointBindingRecord:
         if len(data) != ENDPOINT_BINDING_BYTES:
             raise ValueError("truncated endpoint binding")
         local, peer, port, kind, flags, mac, rank, terms, mask, reserved = _BINDING.unpack(data)
-        if flags & ~1 or mask & ~0x1F or reserved != bytes(3):
+        if reserved != bytes(3):
             raise ValueError("noncanonical endpoint binding")
         binding = cls(
-            local,
-            peer,
-            port,
-            PeerKind(kind),
-            mac,
-            None if rank == 0xFFFF else rank,
-            terms,
-            frozenset(fmt for fmt, bit in _FORMAT_BIT.items() if mask & bit),
-            bool(flags),
+            local_endpoint=local,
+            peer_endpoint=peer,
+            local_port=port,
+            peer_kind=PeerKind(kind),
+            peer_mac=MacAddress(mac),
+            rank_id=None if rank == NO_ENDPOINT else rank,
+            original_terms=terms,
+            formats=FormatMask(mask).formats,
+            result_enabled=BindingFlags.RESULT_ENABLED in BindingFlags(flags),
         )
         if binding.pack() != data:
             raise ValueError("noncanonical endpoint binding")
         return binding
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ContextRecord:
     role: NodeRole
     parent_endpoint: int | None
@@ -155,11 +156,14 @@ class ContextRecord:
     output_format: ResultWirePolicy
     accepted_formats: frozenset[ConcreteFormat]
     kind: CollectiveKind
-    manager_mac: bytes
+    manager_mac: MacAddress
     manager_port: int
     maximum_original_terms: int
     rank_formats: frozenset[ConcreteFormat]
     bindings: tuple[EndpointBindingRecord, ...]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "manager_mac", MacAddress(self.manager_mac))
 
     def pack(self) -> bytes:
         if not 1 <= len(self.child_endpoints) <= 255 or len(self.result_endpoints) > 255:
@@ -177,8 +181,7 @@ class ContextRecord:
             if not 0 <= getattr(self, name) < 1 << bits:
                 raise ValueError(f"context {name} exceeds {bits} bits")
         if (
-            len(self.manager_mac) != 6
-            or not 0 <= self.manager_port < 1 << 16
+            not 0 <= self.manager_port < 1 << 16
             or not 1 <= self.maximum_original_terms < 1 << 32
             or not self.rank_formats
             or ConcreteFormat.KULISCH in self.rank_formats
@@ -187,10 +190,10 @@ class ContextRecord:
         if len(set(self.child_endpoints)) != len(self.child_endpoints):
             raise ValueError("duplicate child endpoint")
         for endpoint in (*self.child_endpoints, *self.result_endpoints):
-            if not 0 <= endpoint < 0xFFFF:
+            if not 0 <= endpoint < NO_ENDPOINT:
                 raise ValueError("context endpoint exceeds 16-bit namespace")
-        parent = 0xFFFF if self.parent_endpoint is None else self.parent_endpoint
-        if not 0 <= parent <= 0xFFFF or (self.parent_endpoint is not None and parent == 0xFFFF):
+        parent = NO_ENDPOINT if self.parent_endpoint is None else self.parent_endpoint
+        if self.parent_endpoint is not None and not 0 <= parent < NO_ENDPOINT:
             raise ValueError("invalid parent endpoint")
         fixed = _CONTEXT.pack(
             int(self.role),
@@ -207,7 +210,7 @@ class ContextRecord:
             int(AccumulatorPolicy(self.accumulator)),
             int(self.partial_wire),
             int(self.output_format),
-            sum(_FORMAT_BIT[fmt] for fmt in self.accepted_formats),
+            FormatMask.of(self.accepted_formats),
             int(self.kind),
             0,
             0,
@@ -228,7 +231,7 @@ class ContextRecord:
             self.manager_mac,
             self.manager_port,
             self.maximum_original_terms,
-            sum(_FORMAT_BIT[fmt] for fmt in self.rank_formats),
+            FormatMask.of(self.rank_formats),
             b"\0\0\0",
         )
         return (
@@ -265,9 +268,9 @@ class ContextRecord:
             reserved8,
             reserved16,
         ) = _CONTEXT.unpack_from(data)
-        if flags or reserved8 or reserved16 or child_count == 0 or accepted_mask & ~0x1F:
+        if flags or reserved8 or reserved16 or child_count == 0:
             raise ValueError("invalid context reserved fields or child count")
-        binding_count = child_count + int(parent != 0xFFFF)
+        binding_count = child_count + int(parent != NO_ENDPOINT)
         if (
             len(data)
             != CONTEXT_FIXED_BYTES
@@ -278,7 +281,7 @@ class ContextRecord:
         manager_mac, manager_port, maximum_terms, rank_mask, extension_reserved = (
             _CONTEXT_EXTENSION.unpack_from(data, 32)
         )
-        if rank_mask & ~0x0F or extension_reserved != b"\0\0\0":
+        if FormatMask.KULISCH in FormatMask(rank_mask) or extension_reserved != b"\0\0\0":
             raise ValueError("invalid context extension")
         endpoint_end = CONTEXT_FIXED_BYTES + 2 * (child_count + result_count)
         endpoint_bytes = data[CONTEXT_FIXED_BYTES:endpoint_end]
@@ -287,26 +290,26 @@ class ContextRecord:
             for index in range(0, len(endpoint_bytes), 2)
         )
         record = cls(
-            NodeRole(role),
-            None if parent == 0xFFFF else parent,
-            endpoints[:child_count],
-            endpoints[child_count:],
-            original_terms,
-            window_intervals,
-            window_bytes,
-            element_count,
-            kulisch_bits,
-            mtu,
-            AccumulatorPolicy(accumulator),
-            PartialWirePolicy(partial_wire),
-            ResultWirePolicy(output_format),
-            frozenset(fmt for fmt, bit in _FORMAT_BIT.items() if accepted_mask & bit),
-            CollectiveKind(kind),
-            manager_mac,
-            manager_port,
-            maximum_terms,
-            frozenset(fmt for fmt, bit in _FORMAT_BIT.items() if rank_mask & bit),
-            tuple(
+            role=NodeRole(role),
+            parent_endpoint=None if parent == NO_ENDPOINT else parent,
+            child_endpoints=endpoints[:child_count],
+            result_endpoints=endpoints[child_count:],
+            original_terms=original_terms,
+            window_intervals=window_intervals,
+            window_bytes=window_bytes,
+            element_count=element_count,
+            kulisch_bits=kulisch_bits,
+            mtu=mtu,
+            accumulator=AccumulatorPolicy(accumulator),
+            partial_wire=PartialWirePolicy(partial_wire),
+            output_format=ResultWirePolicy(output_format),
+            accepted_formats=FormatMask(accepted_mask).formats,
+            kind=CollectiveKind(kind),
+            manager_mac=MacAddress(manager_mac),
+            manager_port=manager_port,
+            maximum_original_terms=maximum_terms,
+            rank_formats=FormatMask(rank_mask).formats,
+            bindings=tuple(
                 EndpointBindingRecord.unpack(data[offset : offset + ENDPOINT_BINDING_BYTES])
                 for offset in range(endpoint_end, len(data), ENDPOINT_BINDING_BYTES)
             ),
@@ -316,24 +319,27 @@ class ContextRecord:
         return record
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ControlPacket:
+    """One CONTROL message; managers and nodes talk between control endpoints."""
+
     operation: OperationKey
-    transaction_id: int
-    source_endpoint: int
-    destination_endpoint: int
     command: ControlCommand
-    status: int = 0
+    transaction_id: int
+    status: ControlStatus = ControlStatus.OK
+    source_endpoint: int = CONTROL_ENDPOINT
+    destination_endpoint: int = CONTROL_ENDPOINT
     body: bytes = b""
     fragment_index: int = 0
     fragment_count: int = 1
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "command", ControlCommand(self.command))
+        object.__setattr__(self, "status", ControlStatus(self.status))
         for name, bits in (
             ("transaction_id", 32),
             ("source_endpoint", 16),
             ("destination_endpoint", 16),
-            ("status", 8),
             ("fragment_index", 8),
             ("fragment_count", 8),
         ):
@@ -359,10 +365,8 @@ class ControlPacket:
 
 
 def encode_control_frame(
-    packet: ControlPacket, *, destination_mac: bytes, source_mac: bytes, mtu: int
+    packet: ControlPacket, *, destination_mac: MacAddress, source_mac: MacAddress, mtu: int
 ) -> bytes:
-    if len(destination_mac) != 6 or len(source_mac) != 6:
-        raise ValueError("Ethernet MAC must be six bytes")
     if not 576 <= mtu <= 9216 or 2 + CONTROL_HEADER_BYTES + len(packet.body) > mtu:
         raise ValueError("control packet exceeds negotiated MTU")
     header = _CONTROL.pack(
@@ -380,22 +384,18 @@ def encode_control_frame(
         packet.fragment_index,
         packet.fragment_count,
     )
-    frame = (
-        _ETHERNET.pack(destination_mac, source_mac, ETHERTYPE)
-        + bytes([(VERSION_MAJOR << 4) | VERSION_MINOR, int(PacketClass.CONTROL)])
-        + header
-        + packet.body
+    return build_frame(
+        PacketClass.CONTROL,
+        header + packet.body,
+        destination_mac=destination_mac,
+        source_mac=source_mac,
     )
-    return frame + bytes(max(0, MIN_ETHERNET_FRAME_BYTES - len(frame)))
 
 
 def decode_control_frame(frame: bytes, *, mtu: int) -> ControlPacket:
-    if len(frame) < max(MIN_ETHERNET_FRAME_BYTES, 14 + 2 + CONTROL_HEADER_BYTES):
+    if len(frame) < max(MIN_ETHERNET_FRAME_BYTES, CONTROL_BODY_OFFSET):
         raise ValueError("truncated CONTROL frame")
-    _dst, _src, ethertype = _ETHERNET.unpack_from(frame)
-    if ethertype != ETHERTYPE or frame[14:16] != bytes(
-        [(VERSION_MAJOR << 4) | VERSION_MINOR, int(PacketClass.CONTROL)]
-    ):
+    if not is_frame_of(frame, PacketClass.CONTROL):
         raise ValueError("invalid CONTROL frame type or version")
     (
         job_id,
@@ -411,20 +411,26 @@ def decode_control_frame(frame: bytes, *, mtu: int) -> ControlPacket:
         body_bytes,
         fragment_index,
         fragment_count,
-    ) = _CONTROL.unpack_from(frame, 16)
-    end = 14 + 2 + CONTROL_HEADER_BYTES + body_bytes
-    if 2 + CONTROL_HEADER_BYTES + body_bytes > mtu or len(frame) < end:
+    ) = _CONTROL.unpack_from(frame, CLASS_HEADER_OFFSET)
+    end = CONTROL_BODY_OFFSET + body_bytes
+    if CONTROL_WORD_BYTES + CONTROL_HEADER_BYTES + body_bytes > mtu or len(frame) < end:
         raise ValueError("invalid CONTROL length")
     if len(frame) > max(MIN_ETHERNET_FRAME_BYTES, end) or any(frame[end:]):
         raise ValueError("invalid Ethernet padding")
     return ControlPacket(
-        OperationKey(job_id, group_id, group_generation, operation_id, operation_generation),
-        transaction_id,
-        source_endpoint,
-        destination_endpoint,
-        ControlCommand(command),
-        status,
-        frame[48:end],
-        fragment_index,
-        fragment_count,
+        operation=OperationKey(
+            job_id=job_id,
+            group_id=group_id,
+            group_generation=group_generation,
+            operation_id=operation_id,
+            operation_generation=operation_generation,
+        ),
+        command=ControlCommand(command),
+        transaction_id=transaction_id,
+        status=ControlStatus(status),
+        source_endpoint=source_endpoint,
+        destination_endpoint=destination_endpoint,
+        body=frame[CONTROL_BODY_OFFSET:end],
+        fragment_index=fragment_index,
+        fragment_count=fragment_count,
     )

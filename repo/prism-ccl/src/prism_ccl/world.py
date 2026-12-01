@@ -8,6 +8,7 @@ from typing import Protocol, TypeVar
 from .application.reordering import ReorderPlan
 from .application.software import FaultPlan, Scenario, SoftwareBackend, SoftwareResult
 from .domain.capabilities import CapabilityCatalog, software_capabilities
+from .domain.ethernet import MacAddress
 from .domain.model import (
     AccumulatorPolicy,
     CollectiveKind,
@@ -27,6 +28,16 @@ from .domain.topology import (
 )
 
 ResultT = TypeVar("ResultT", covariant=True)
+
+# The resources of a software PRISM node when a scenario names none.
+DEFAULT_CAPACITY = PrismCapacity(
+    max_children=8,
+    max_endpoints=16,
+    window_intervals=32,
+    window_bytes=65536,
+    shared_port_demux=True,
+    multi_node_roles=True,
+)
 
 
 class AsyncWorldBackend(Protocol[ResultT]):
@@ -70,21 +81,21 @@ class PrismWorld:
         if self._running:
             raise ValueError("world topology and scenarios cannot mutate during an operation")
 
-    def add_node(self, name: str, mac: bytes, *, forwarding_only: bool = False) -> None:
+    def add_node(self, name: str, mac: MacAddress | str, *, forwarding_only: bool = False) -> None:
         self._ensure_idle()
-        self.network.add_node(PhysicalNode(name, mac, forwarding_only))
+        self.network.add_node(PhysicalNode(name, MacAddress(mac), forwarding_only))
 
     def add_prism(
         self,
         name: str,
-        mac: bytes,
+        mac: MacAddress | str,
         *,
         capacity: PrismCapacity | None = None,
     ) -> None:
         self._ensure_idle()
         self.network.add_node(
-            PhysicalNode(name, mac),
-            capacity or PrismCapacity(8, 16, 32, 65536, True, True),
+            PhysicalNode(name, MacAddress(mac)),
+            capacity or DEFAULT_CAPACITY,
         )
 
     def connect(
@@ -179,7 +190,7 @@ class PrismWorld:
         element_count = len(next(iter(vectors.values())).bits)
         bound = len(ranks) if maximum_original_terms is None else maximum_original_terms
         config = OperationConfig(
-            key or OperationKey(1, 1, 0, len(self._scenarios) + 1, 0),
+            key or OperationKey(job_id=1, group_id=1, operation_id=len(self._scenarios) + 1),
             kind,
             ranks,
             element_count,

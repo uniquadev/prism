@@ -42,6 +42,15 @@ class CollectiveKind(IntEnum):
     ALLREDUCE = 0x02
 
 
+class NodeRole(IntEnum):
+    """Where a PRISM node sits in the collective tree of one operation."""
+
+    SINGLE = 0x01
+    LEAF = 0x02
+    INTERNAL = 0x03
+    ROOT = 0x04
+
+
 FORMAT_BYTES: dict[ConcreteFormat, int] = {
     ConcreteFormat.INT8: 1,
     ConcreteFormat.FP16: 2,
@@ -50,13 +59,15 @@ FORMAT_BYTES: dict[ConcreteFormat, int] = {
 }
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class OperationKey:
+    """Names one operation; a node refuses a key it has seen or superseded."""
+
     job_id: int
     group_id: int
-    group_generation: int
     operation_id: int
-    operation_generation: int
+    group_generation: int = 0
+    operation_generation: int = 0
 
     def __post_init__(self) -> None:
         for name, bits in (
@@ -72,18 +83,6 @@ class OperationKey:
 
 
 @dataclass(frozen=True, slots=True)
-class ScalarBits:
-    format: ConcreteFormat
-    bits: int
-
-    def __post_init__(self) -> None:
-        if self.format not in FORMAT_BYTES:
-            raise ValueError("rank scalar must use a native concrete format")
-        if not 0 <= self.bits < 1 << (8 * FORMAT_BYTES[self.format]):
-            raise ValueError("scalar bit pattern exceeds its format width")
-
-
-@dataclass(frozen=True, slots=True)
 class TypedVector:
     format: ConcreteFormat
     bits: tuple[int, ...]
@@ -96,9 +95,6 @@ class TypedVector:
         limit = 1 << (8 * FORMAT_BYTES[self.format])
         if any(not 0 <= value < limit for value in self.bits):
             raise ValueError("vector contains an out-of-range bit pattern")
-
-    def scalar(self, index: int) -> ScalarBits:
-        return ScalarBits(self.format, self.bits[index])
 
 
 @dataclass(frozen=True, slots=True)

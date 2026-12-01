@@ -10,6 +10,7 @@ from prism_ccl.application.node import NodeReceiver
 from prism_ccl.application.reordering import ReorderPlan
 from prism_ccl.application.software import FaultPlan, SimulatedTimeout
 from prism_ccl.domain.capabilities import CapabilityRecord, software_capabilities
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, ResultWirePolicy, TypedVector
 from prism_ccl.domain.numbers import ExactValue
 from prism_ccl.domain.topology import CollectiveTree, LogicalEdge, LogicalNode
@@ -22,8 +23,8 @@ from prism_ccl.world import PrismWorld, SoftwareWorldBackend
 def _single() -> PrismWorld:
     world = PrismWorld(manager="am")
     for index, name in enumerate(("am", "r0", "r1")):
-        world.add_node(name, bytes([2, 0, 0, 0, 0, index]))
-    world.add_prism("s", bytes([2, 0, 0, 0, 0, 3]))
+        world.add_node(name, MacAddress.local(index))
+    world.add_prism("s", MacAddress.local(3))
     world.connect("am", 1, "s", 1)
     world.connect("r0", 1, "s", 2)
     world.connect("r1", 1, "s", 3)
@@ -31,8 +32,20 @@ def _single() -> PrismWorld:
         "s",
         (LogicalNode("r0", 0), LogicalNode("r1", 1), LogicalNode("s")),
         (
-            LogicalEdge("r0", "s", 1, 10, ("r0", "s")),
-            LogicalEdge("r1", "s", 1, 11, ("r1", "s")),
+            LogicalEdge(
+                child="r0",
+                parent="s",
+                child_endpoint=1,
+                parent_endpoint=10,
+                physical_path=("r0", "s"),
+            ),
+            LogicalEdge(
+                child="r1",
+                parent="s",
+                child_endpoint=1,
+                parent_endpoint=11,
+                physical_path=("r1", "s"),
+            ),
         ),
     )
     world.register_allreduce(

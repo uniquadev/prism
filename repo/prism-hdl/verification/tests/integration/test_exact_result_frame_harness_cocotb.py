@@ -7,12 +7,19 @@ from typing import Any
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey
 from prism_ccl.wire.data import DataPacket, NumberGroup, PacketClass, encode_data_frame
 
-KEY = OperationKey(0x0102030405060708, 0x1122, 0x3344, 0x5566, 0x778899AA)
-SOURCE = bytes.fromhex("66778899aabb")
-DESTINATION = bytes.fromhex("001122334455")
+KEY = OperationKey(
+    job_id=0x0102030405060708,
+    group_id=0x1122,
+    operation_id=0x5566,
+    group_generation=0x3344,
+    operation_generation=0x778899AA,
+)
+SOURCE = MacAddress("66:77:88:99:aa:bb")
+DESTINATION = MacAddress("00:11:22:33:44:55")
 
 
 def expected_frames() -> tuple[bytes, ...]:
@@ -20,14 +27,14 @@ def expected_frames() -> tuple[bytes, ...]:
     for packet_id, first in enumerate(range(0, 4096, 352), start=17):
         count = min(352, 4096 - first)
         packet = DataPacket(
-            PacketClass.RESULT,
-            KEY,
-            10,
-            11,
-            12,
-            packet_id,
-            first,
-            (NumberGroup(ConcreteFormat.FP32, (0,) * count),),
+            packet_class=PacketClass.RESULT,
+            operation=KEY,
+            source_endpoint=10,
+            destination_endpoint=11,
+            stream_id=12,
+            packet_id=packet_id,
+            first_element=first,
+            groups=(NumberGroup(ConcreteFormat.FP32, (0,) * count),),
             last=first + count == 4096,
         )
         frames.append(

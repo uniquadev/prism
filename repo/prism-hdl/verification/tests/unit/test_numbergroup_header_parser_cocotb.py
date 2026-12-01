@@ -6,6 +6,7 @@ from typing import Any
 
 import cocotb
 from cocotb.triggers import Timer
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey
 from prism_ccl.domain.numbers import decode_native, encode_kulisch
 from prism_ccl.wire.data import (
@@ -22,9 +23,15 @@ GOLDEN = bytes.fromhex(
     "01 00 0002 7f80 0000 "
     "02 00 0001 003c 0000"
 )
-KEY = OperationKey(0x0102030405060708, 0x1122, 0x3344, 0x5566, 0x778899AA)
-DST = bytes.fromhex("001122334455")
-SRC = bytes.fromhex("66778899aabb")
+KEY = OperationKey(
+    job_id=0x0102030405060708,
+    group_id=0x1122,
+    operation_id=0x5566,
+    group_generation=0x3344,
+    operation_generation=0x778899AA,
+)
+DST = MacAddress("00:11:22:33:44:55")
+SRC = MacAddress("66:77:88:99:aa:bb")
 
 
 async def drive(dut: Any, frame: bytes, *, keep: int | None = None) -> None:
@@ -85,15 +92,15 @@ async def native_and_kulisch_headers_with_backpressure(dut: Any) -> None:
     )
     for index, (fmt, value) in enumerate(samples):
         packet = DataPacket(
-            PacketClass.RESULT,
-            KEY,
-            10,
-            1,
-            1,
-            index,
-            17,
-            (NumberGroup(fmt, (value,)),),
-            True,
+            packet_class=PacketClass.RESULT,
+            operation=KEY,
+            source_endpoint=10,
+            destination_endpoint=1,
+            stream_id=1,
+            packet_id=index,
+            first_element=17,
+            groups=(NumberGroup(fmt, (value,)),),
+            last=True,
         )
         frame = encode_data_frame(
             packet, destination_mac=DST, source_mac=SRC, mtu=1500, kulisch_bits=279

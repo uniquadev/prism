@@ -7,6 +7,7 @@ from typing import Any
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import OperationKey
 from prism_ccl.wire.control import (
     ControlCommand,
@@ -22,9 +23,9 @@ CONTEXT = bytes.fromhex(
     "000a00010002010102000000000100000000000108000000"
     "000b00010003010102000000000200010000000108000000"
 )
-NODE = bytes.fromhex("020000000003")
-MANAGER = bytes.fromhex("020000000000")
-KEY = OperationKey(1, 1, 0, 1, 1)
+NODE = MacAddress.local(3)
+MANAGER = MacAddress.local(0)
+KEY = OperationKey(job_id=1, group_id=1, operation_id=1, operation_generation=1)
 
 
 def key_bits(key: OperationKey) -> int:
@@ -44,7 +45,7 @@ def frame(
     key: OperationKey = KEY,
     body: bytes = b"",
 ) -> bytes:
-    packet = ControlPacket(key, transaction, 0xFFFE, 0xFFFE, command, body=body)
+    packet = ControlPacket(operation=key, command=command, transaction_id=transaction, body=body)
     return encode_control_frame(packet, destination_mac=NODE, source_mac=MANAGER, mtu=1500)
 
 
@@ -144,7 +145,7 @@ async def stage_commit_complete_release_and_generation(dut: Any) -> None:
     assert int(dut.m_context_installed.value) == 0
     await send(dut, frame(ControlCommand.STAGE, 13, body=CONTEXT))
     await ack(dut, 13, 5)
-    next_key = OperationKey(1, 1, 0, 1, 2)
+    next_key = OperationKey(job_id=1, group_id=1, operation_id=1, operation_generation=2)
     await send(dut, frame(ControlCommand.STAGE, 14, key=next_key, body=CONTEXT))
     await ack(dut, 14, 0)
 

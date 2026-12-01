@@ -16,6 +16,7 @@ from prism_ccl.application.single import (
     script_single,
 )
 from prism_ccl.application.software import Scenario
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import (
     AccumulatorPolicy,
     ConcreteFormat,
@@ -43,20 +44,37 @@ RIGHT = tuple(reversed(LEFT))
 
 def _operation() -> tuple[Scenario, SingleBinding]:
     world = PrismWorld(manager="am")
-    world.add_node("am", bytes.fromhex("0250524953ff"))
-    world.add_node("hub", bytes.fromhex("020000000004"), forwarding_only=True)
+    world.add_node("am", MacAddress("02:50:52:49:53:ff"))
+    world.add_node("hub", MacAddress.local(4), forwarding_only=True)
     world.add_prism(
-        "s", bytes.fromhex("025052495300"), capacity=PrismCapacity(2, 2, 2, 65536, True, False)
+        "s",
+        MacAddress("02:50:52:49:53:00"),
+        capacity=PrismCapacity(
+            max_children=2,
+            max_endpoints=2,
+            window_intervals=2,
+            window_bytes=65536,
+            shared_port_demux=True,
+            multi_node_roles=False,
+        ),
     )
     world.connect("am", 1, "hub", 1)
     world.connect("hub", 2, "s", 0)
     nodes, edges = [LogicalNode("s")], []
     for rank in range(2):
         name = f"r{rank}"
-        world.add_node(name, bytes((2, 0, 0, 0, 0, rank + 10)))
+        world.add_node(name, MacAddress.local(rank + 10))
         world.connect(name, 1, "hub", rank + 3)
         nodes.append(LogicalNode(name, rank))
-        edges.append(LogicalEdge(name, "s", 1, 10 + rank, (name, "hub", "s")))
+        edges.append(
+            LogicalEdge(
+                child=name,
+                parent="s",
+                child_endpoint=1,
+                parent_endpoint=10 + rank,
+                physical_path=(name, "hub", "s"),
+            )
+        )
     world.register_reduce(
         "op",
         tree=CollectiveTree("s", tuple(nodes), tuple(edges)),
@@ -115,11 +133,9 @@ class AnsweringNode:
             packet = decode_control_frame(frame, mtu=config.mtu)
             status = ControlStatus.OK if packet.command != self.refuse else ControlStatus.BAD_STATE
             ack = ControlPacket(
-                packet.operation,
-                packet.transaction_id,
-                0xFFFE,
-                0xFFFE,
-                ControlCommand.ACK,
+                operation=packet.operation,
+                command=ControlCommand.ACK,
+                transaction_id=packet.transaction_id,
                 status=int(status),
             )
             self._answer(
@@ -139,14 +155,14 @@ class AnsweringNode:
         if self.inexact:
             # An inexact accumulation ends the result with one empty packet.
             terminal = DataPacket(
-                PacketClass.RESULT,
-                config.key,
-                rank.local_endpoint,
-                rank.peer_endpoint,
-                rank.peer_endpoint,
-                1,
-                0,
-                (),
+                packet_class=PacketClass.RESULT,
+                operation=config.key,
+                source_endpoint=rank.local_endpoint,
+                destination_endpoint=rank.peer_endpoint,
+                stream_id=rank.peer_endpoint,
+                packet_id=1,
+                first_element=0,
+                groups=(),
                 last=True,
                 accumulation_inexact=True,
             )

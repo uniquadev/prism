@@ -7,6 +7,7 @@ import pytest
 from prism_ccl.application.node import NodeReceiver
 from prism_ccl.application.window import Admission
 from prism_ccl.domain.capabilities import software_capabilities
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import (
     AccumulatorPolicy,
     CollectiveKind,
@@ -27,38 +28,58 @@ from prism_ccl.wire.control import (
 )
 from prism_ccl.wire.data import DataPacket, NumberGroup, PacketClass, encode_data_frame
 
-AM = bytes.fromhex("020000000000")
-NODE = bytes.fromhex("020000000003")
-R0 = bytes.fromhex("020000000001")
-R1 = bytes.fromhex("020000000002")
-KEY = OperationKey(1, 1, 0, 1, 1)
+AM = MacAddress.local(0)
+NODE = MacAddress.local(3)
+R0 = MacAddress.local(1)
+R1 = MacAddress.local(2)
+KEY = OperationKey(job_id=1, group_id=1, operation_id=1, operation_generation=1)
 FP32 = frozenset({ConcreteFormat.FP32})
 
 
 def _record() -> ContextRecord:
     return ContextRecord(
-        NodeRole.SINGLE,
-        None,
-        (10, 11),
-        (10, 11),
-        2,
-        8,
-        8192,
-        1,
-        280,
-        1500,
-        AccumulatorPolicy.KULISCH_FIXED,
-        PartialWirePolicy.AUTO,
-        ConcreteFormat.FP32,
-        FP32,
-        CollectiveKind.ALLREDUCE,
-        AM,
-        1,
-        2,
-        FP32,
-        (
-            EndpointBindingRecord(10, 1, 2, PeerKind.RANK, R0, 0, 1, FP32, True),
-            EndpointBindingRecord(11, 1, 3, PeerKind.RANK, R1, 1, 1, FP32, True),
+        role=NodeRole.SINGLE,
+        parent_endpoint=None,
+        child_endpoints=(10, 11),
+        result_endpoints=(10, 11),
+        original_terms=2,
+        window_intervals=8,
+        window_bytes=8192,
+        element_count=1,
+        kulisch_bits=280,
+        mtu=1500,
+        accumulator=AccumulatorPolicy.KULISCH_FIXED,
+        partial_wire=PartialWirePolicy.AUTO,
+        output_format=ConcreteFormat.FP32,
+        accepted_formats=FP32,
+        kind=CollectiveKind.ALLREDUCE,
+        manager_mac=AM,
+        manager_port=1,
+        maximum_original_terms=2,
+        rank_formats=FP32,
+        bindings=(
+            EndpointBindingRecord(
+                local_endpoint=10,
+                peer_endpoint=1,
+                local_port=2,
+                peer_kind=PeerKind.RANK,
+                peer_mac=R0,
+                rank_id=0,
+                original_terms=1,
+                formats=FP32,
+                result_enabled=True,
+            ),
+            EndpointBindingRecord(
+                local_endpoint=11,
+                peer_endpoint=1,
+                local_port=3,
+                peer_kind=PeerKind.RANK,
+                peer_mac=R1,
+                rank_id=1,
+                original_terms=1,
+                formats=FP32,
+                result_enabled=True,
+            ),
         ),
     )
 
@@ -67,7 +88,14 @@ def _node() -> NodeReceiver:
     return NodeReceiver(
         mac=NODE,
         ports={1: 1500, 2: 1500, 3: 1500},
-        capacity=PrismCapacity(8, 16, 8, 8192, True, True),
+        capacity=PrismCapacity(
+            max_children=8,
+            max_endpoints=16,
+            window_intervals=8,
+            window_bytes=8192,
+            shared_port_demux=True,
+            multi_node_roles=True,
+        ),
         capabilities=software_capabilities(),
         manager_mac=AM,
         manager_port=1,
@@ -83,11 +111,9 @@ def _control(
     transaction: int | None = None,
 ) -> tuple[bytes, ControlStatus]:
     packet = ControlPacket(
-        key,
-        int(command) if transaction is None else transaction,
-        0xFFFE,
-        0xFFFE,
-        command,
+        operation=key,
+        command=command,
+        transaction_id=int(command) if transaction is None else transaction,
         body=record.pack() if record is not None else b"",
     )
     frame = encode_control_frame(packet, destination_mac=NODE, source_mac=AM, mtu=1500)
@@ -104,15 +130,15 @@ def _data(
     ingress: int = 2,
 ) -> Admission:
     packet = DataPacket(
-        PacketClass.DATA,
-        KEY,
-        source_endpoint,
-        endpoint,
-        endpoint,
-        0,
-        0,
-        (NumberGroup(ConcreteFormat.FP32, (0x3F800000,)),),
-        True,
+        packet_class=PacketClass.DATA,
+        operation=KEY,
+        source_endpoint=source_endpoint,
+        destination_endpoint=endpoint,
+        stream_id=endpoint,
+        packet_id=0,
+        first_element=0,
+        groups=(NumberGroup(ConcreteFormat.FP32, (0x3F800000,)),),
+        last=True,
     )
     frame = encode_data_frame(
         packet, destination_mac=NODE, source_mac=source, mtu=1500, kulisch_bits=280

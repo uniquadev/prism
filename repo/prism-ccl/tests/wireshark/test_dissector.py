@@ -11,6 +11,7 @@ import pytest
 
 from prism_ccl.analysis import write_pcap
 from prism_ccl.application.software import FrameEvent
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import OperationKey
 from prism_ccl.examples import hierarchical_example
 from prism_ccl.wire.data import DataPacket, PacketClass, encode_data_frame
@@ -70,8 +71,8 @@ def test_tshark_marks_terminal_arithmetic_error(tmp_path: Path) -> None:
         pytest.skip("tshark is not installed")
     frame = encode_data_frame(
         DataPacket(
-            PacketClass.RESULT,
-            OperationKey(1, 1, 0, 1, 0),
+            packet_class=PacketClass.RESULT,
+            operation=OperationKey(job_id=1, group_id=1, operation_id=1),
             source_endpoint=1,
             destination_endpoint=2,
             stream_id=2,
@@ -81,8 +82,8 @@ def test_tshark_marks_terminal_arithmetic_error(tmp_path: Path) -> None:
             last=True,
             accumulation_inexact=True,
         ),
-        destination_mac=bytes.fromhex("020000000002"),
-        source_mac=bytes.fromhex("020000000001"),
+        destination_mac=MacAddress.local(2),
+        source_mac=MacAddress.local(1),
         mtu=1500,
         kulisch_bits=320,
     )

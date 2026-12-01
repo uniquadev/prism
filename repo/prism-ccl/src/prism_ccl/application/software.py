@@ -26,7 +26,6 @@ from ..wire.control import (
     ControlPacket,
     ControlStatus,
     EndpointBindingRecord,
-    NodeRole,
     PeerKind,
     decode_control_frame,
     encode_control_frame,
@@ -404,19 +403,17 @@ class SoftwareBackend:
                     )
                     bindings.append(
                         EndpointBindingRecord(
-                            edge.child_endpoint,
-                            edge.parent_endpoint,
-                            first_port,
-                            PeerKind.PRISM,
-                            self.network.nodes[edge.parent].mac,
-                            None,
-                            0,
-                            (
-                                frozenset(ConcreteFormat)
-                                if config.output_format == ResultWirePolicy.AUTO
-                                else frozenset({ConcreteFormat(int(config.output_format))})
-                            ),
-                            name in parent_context.result_destinations,
+                            local_endpoint=edge.child_endpoint,
+                            peer_endpoint=edge.parent_endpoint,
+                            local_port=first_port,
+                            peer_kind=PeerKind.PRISM,
+                            peer_mac=self.network.nodes[edge.parent].mac,
+                            rank_id=None,
+                            original_terms=0,
+                            formats=frozenset(ConcreteFormat)
+                            if config.output_format == ResultWirePolicy.AUTO
+                            else frozenset({ConcreteFormat(int(config.output_format))}),
+                            result_enabled=name in parent_context.result_destinations,
                         )
                     )
                 for child in context.children:
@@ -436,46 +433,50 @@ class SoftwareBackend:
                     )
                     bindings.append(
                         EndpointBindingRecord(
-                            edge.parent_endpoint,
-                            edge.child_endpoint,
-                            last_port,
-                            PeerKind.RANK if rank_id is not None else PeerKind.PRISM,
-                            self.network.nodes[child].mac,
-                            rank_id,
-                            1 if rank_id is not None else contexts[child].original_terms,
-                            child_formats,
-                            child in context.result_destinations,
+                            local_endpoint=edge.parent_endpoint,
+                            peer_endpoint=edge.child_endpoint,
+                            local_port=last_port,
+                            peer_kind=PeerKind.RANK if rank_id is not None else PeerKind.PRISM,
+                            peer_mac=self.network.nodes[child].mac,
+                            rank_id=rank_id,
+                            original_terms=1
+                            if rank_id is not None
+                            else contexts[child].original_terms,
+                            formats=child_formats,
+                            result_enabled=child in context.result_destinations,
                         )
                     )
                 _manager_out, manager_port = self.network.validate_path(
                     scenario.management_paths[name], config.mtu
                 )
                 record = ContextRecord(
-                    NodeRole[context.role],
-                    edges_by_child[name].child_endpoint if name in edges_by_child else None,
-                    tuple(
+                    role=context.role,
+                    parent_endpoint=edges_by_child[name].child_endpoint
+                    if name in edges_by_child
+                    else None,
+                    child_endpoints=tuple(
                         edges_by_parent[name, child].parent_endpoint for child in context.children
                     ),
-                    tuple(
+                    result_endpoints=tuple(
                         edges_by_parent[name, child].parent_endpoint
                         for child in context.result_destinations
                     ),
-                    context.original_terms,
-                    context.reserved_intervals,
-                    context.reserved_bytes,
-                    config.element_count,
-                    config.kulisch_bits,
-                    config.mtu,
-                    config.accumulator,
-                    config.partial_wire,
-                    config.output_format,
-                    accepted,
-                    config.kind,
-                    self.network.nodes[scenario.manager].mac,
-                    manager_port,
-                    config.maximum_original_terms,
-                    frozenset(vector.format for vector in scenario.vectors.values()),
-                    tuple(bindings),
+                    original_terms=context.original_terms,
+                    window_intervals=context.reserved_intervals,
+                    window_bytes=context.reserved_bytes,
+                    element_count=config.element_count,
+                    kulisch_bits=config.kulisch_bits,
+                    mtu=config.mtu,
+                    accumulator=config.accumulator,
+                    partial_wire=config.partial_wire,
+                    output_format=config.output_format,
+                    accepted_formats=accepted,
+                    kind=config.kind,
+                    manager_mac=self.network.nodes[scenario.manager].mac,
+                    manager_port=manager_port,
+                    maximum_original_terms=config.maximum_original_terms,
+                    rank_formats=frozenset(vector.format for vector in scenario.vectors.values()),
+                    bindings=tuple(bindings),
                 )
                 path = scenario.management_paths[name]
                 if path[0] != scenario.manager or path[-1] != name:
@@ -534,7 +535,9 @@ class SoftwareBackend:
         if path[0] != scenario.manager or path[-1] != name:
             raise ValueError("AM capability path endpoints disagree with binding")
         self.network.validate_path(path, scenario.config.mtu)
-        query = ControlPacket(scenario.config.key, 0, 0xFFFE, 0xFFFE, ControlCommand.CAPS_QUERY)
+        query = ControlPacket(
+            operation=scenario.config.key, command=ControlCommand.CAPS_QUERY, transaction_id=0
+        )
         request = encode_control_frame(
             query,
             destination_mac=self.network.nodes[name].mac,
@@ -548,11 +551,9 @@ class SoftwareBackend:
         records: list[CapabilityRecord] = []
         for index, body in enumerate(pages):
             response = ControlPacket(
-                scenario.config.key,
-                0,
-                0xFFFE,
-                0xFFFE,
-                ControlCommand.CAPS_RESPONSE,
+                operation=scenario.config.key,
+                command=ControlCommand.CAPS_RESPONSE,
+                transaction_id=0,
                 body=body,
                 fragment_index=index,
                 fragment_count=len(pages),
@@ -579,11 +580,9 @@ class SoftwareBackend:
     def _complete_event(self, scenario: Scenario, transport: FrameNetwork) -> None:
         path = scenario.management_paths[scenario.tree.root][::-1]
         packet = ControlPacket(
-            scenario.config.key,
-            int(ControlCommand.COMPLETE),
-            0xFFFE,
-            0xFFFE,
-            ControlCommand.COMPLETE,
+            operation=scenario.config.key,
+            command=ControlCommand.COMPLETE,
+            transaction_id=int(ControlCommand.COMPLETE),
         )
         frame = encode_control_frame(
             packet,
@@ -607,7 +606,7 @@ class SoftwareBackend:
         transport: FrameNetwork,
     ) -> None:
         packet = ControlPacket(
-            scenario.config.key, int(command), 0xFFFE, 0xFFFE, command, body=body
+            operation=scenario.config.key, command=command, transaction_id=int(command), body=body
         )
         frame = encode_control_frame(
             packet,
@@ -791,17 +790,17 @@ class SoftwareBackend:
             Admission.OVERLAP: ProgressStatus.REJECTED,
         }[admission]
         progress = ProgressPacket(
-            packet.operation,
-            packet.destination_endpoint,
-            packet.source_endpoint,
-            packet.stream_id,
-            packet.packet_id,
-            window.base,
-            window.credit_intervals,
-            window.credit_bytes,
-            status,
-            window.complete,
-            window.holes[:32],
+            operation=packet.operation,
+            source_endpoint=packet.destination_endpoint,
+            destination_endpoint=packet.source_endpoint,
+            stream_id=packet.stream_id,
+            packet_id=packet.packet_id,
+            cumulative_element=window.base,
+            credit_intervals=window.credit_intervals,
+            credit_bytes=window.credit_bytes,
+            status=status,
+            complete=window.complete,
+            holes=window.holes[:32],
         )
         ack = encode_progress_frame(
             progress,

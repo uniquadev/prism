@@ -19,7 +19,7 @@ from prism_ccl.domain.numbers import required_kulisch_bits
 
 def config(output_format: ResultWirePolicy) -> OperationConfig:
     return OperationConfig(
-        OperationKey(1, 1, 0, 1, 0),
+        OperationKey(job_id=1, group_id=1, operation_id=1),
         CollectiveKind.ALLREDUCE,
         (0, 1),
         64,

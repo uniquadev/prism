@@ -9,7 +9,9 @@ import sys
 import pytest
 
 from prism_ccl.application.single import run_single
-from prism_ccl.cli.single_run import NODE_MAC, reduction
+from prism_ccl.board import U280
+from prism_ccl.cli.single_run import reduction
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey, ResultWirePolicy
 from prism_ccl.transport.raw import RawEthernetTransport
 from prism_ccl.wire.data import ETHERTYPE, PacketClass
@@ -51,16 +53,16 @@ class FakeSocket:
         self.closed = True
 
 
-MANAGER = bytes.fromhex("0250524953ff")
-RANK = bytes.fromhex("02000000000b")
+MANAGER = MacAddress("02:50:52:49:53:ff")
+RANK = MacAddress.local(11)
 
 
 def test_other_protocols_and_own_frames_are_dropped_and_others_kept() -> None:
-    own = _frame(NODE_MAC, MANAGER, PacketClass.CONTROL)
-    result = _frame(RANK, NODE_MAC, PacketClass.RESULT)
-    ack = _frame(MANAGER, NODE_MAC, PacketClass.CONTROL)
+    own = _frame(U280.node, MANAGER, PacketClass.CONTROL)
+    result = _frame(RANK, U280.node, PacketClass.RESULT)
+    ack = _frame(MANAGER, U280.node, PacketClass.CONTROL)
     socket = FakeSocket(
-        [_frame(RANK, NODE_MAC, PacketClass.RESULT, ethertype=0x0800), own, result, ack]
+        [_frame(RANK, U280.node, PacketClass.RESULT, ethertype=0x0800), own, result, ack]
     )
     with RawEthernetTransport({0: "eth0"}, timeout_s=0.1, opener=lambda _name: socket) as transport:
         asyncio.run(transport.send(0, own))
@@ -102,7 +104,7 @@ def test_the_reduction_rejects_a_length_the_pattern_does_not_fill() -> None:
 
 
 def test_the_reduction_carries_the_key_it_is_given() -> None:
-    key = OperationKey(7, 1, 0, 3, 0)
+    key = OperationKey(job_id=7, group_id=1, operation_id=3)
     scenario, _binding, _expected = reduction(
         ConcreteFormat.FP32, ResultWirePolicy.FP32, 64, key=key
     )
@@ -114,7 +116,7 @@ def test_the_reduction_carries_the_key_it_is_given() -> None:
     reason="raw sockets need Linux and root",
 )
 def test_a_frame_crosses_a_real_interface() -> None:
-    frame = _frame(RANK, NODE_MAC, PacketClass.RESULT)
+    frame = _frame(RANK, U280.node, PacketClass.RESULT)
     with (
         RawEthernetTransport({0: "lo"}, timeout_s=1.0) as host,
         RawEthernetTransport({0: "lo"}, timeout_s=1.0) as node,

@@ -15,7 +15,8 @@ from dataclasses import dataclass, replace
 from typing import Protocol, cast
 
 from ..domain.capabilities import single_rtl_capabilities
-from ..domain.model import ConcreteFormat, ResultWirePolicy
+from ..domain.ethernet import MacAddress
+from ..domain.model import ConcreteFormat, NodeRole, ResultWirePolicy
 from ..domain.numbers import ExactValue, decode_kulisch, decode_native
 from ..domain.topology import PhysicalNetwork
 from ..wire.control import (
@@ -24,7 +25,6 @@ from ..wire.control import (
     ControlPacket,
     ControlStatus,
     EndpointBindingRecord,
-    NodeRole,
     PeerKind,
     decode_control_frame,
     encode_control_frame,
@@ -46,14 +46,14 @@ class RankBinding:
     port: int
     local_endpoint: int
     peer_endpoint: int
-    peer_mac: bytes
+    peer_mac: MacAddress
     result_enabled: bool
 
 
 @dataclass(frozen=True, slots=True)
 class SingleBinding:
-    node_mac: bytes
-    manager_mac: bytes
+    node_mac: MacAddress
+    manager_mac: MacAddress
     context: ContextRecord
     ranks: tuple[RankBinding, ...]
 
@@ -78,7 +78,7 @@ class FrameTransport(Protocol):
     async def send(self, port: int, frame: bytes) -> None: ...
 
     async def receive(
-        self, packet_class: PacketClass, *, port: int, destination_mac: bytes | None = None
+        self, packet_class: PacketClass, *, port: int, destination_mac: MacAddress | None = None
     ) -> bytes: ...
 
 
@@ -92,7 +92,7 @@ def compile_single(
     """Compile the logical tree, then narrow it to the ports of the node."""
     config = scenario.config
     contexts = scenario.tree.compile(network, config)
-    if len(contexts) != 1 or contexts[0].node != prism_name or contexts[0].role != "SINGLE":
+    if len(contexts) != 1 or contexts[0].node != prism_name or contexts[0].role != NodeRole.SINGLE:
         raise ValueError("compiled binding requires exactly one SINGLE PRISM node")
     if set(scenario.vectors) != set(config.ranks):
         raise ValueError("SINGLE node requires all rank vectors")
@@ -130,15 +130,15 @@ def compile_single(
         ranks.append(rank_binding)
         records.append(
             EndpointBindingRecord(
-                rank_binding.local_endpoint,
-                rank_binding.peer_endpoint,
-                rank_binding.port,
-                PeerKind.RANK,
-                rank_binding.peer_mac,
-                rank,
-                1,
-                frozenset({scenario.vectors[rank].format}),
-                rank_binding.result_enabled,
+                local_endpoint=rank_binding.local_endpoint,
+                peer_endpoint=rank_binding.peer_endpoint,
+                local_port=rank_binding.port,
+                peer_kind=PeerKind.RANK,
+                peer_mac=rank_binding.peer_mac,
+                rank_id=rank,
+                original_terms=1,
+                formats=frozenset({scenario.vectors[rank].format}),
+                result_enabled=rank_binding.result_enabled,
             )
         )
     if len(ranks) > 8 or context.reserved_intervals > 16:
@@ -146,26 +146,26 @@ def compile_single(
     result_endpoints = tuple(binding.local_endpoint for binding in ranks if binding.result_enabled)
     formats = frozenset(vector.format for vector in scenario.vectors.values())
     record = ContextRecord(
-        NodeRole.SINGLE,
-        None,
-        tuple(binding.local_endpoint for binding in ranks),
-        result_endpoints,
-        context.original_terms,
-        context.reserved_intervals,
-        context.reserved_bytes,
-        config.element_count,
-        config.kulisch_bits,
-        config.mtu,
-        config.accumulator,
-        config.partial_wire,
-        config.output_format,
-        formats,
-        config.kind,
-        network.nodes[scenario.manager].mac,
-        manager_port,
-        config.maximum_original_terms,
-        formats,
-        tuple(records),
+        role=NodeRole.SINGLE,
+        parent_endpoint=None,
+        child_endpoints=tuple(binding.local_endpoint for binding in ranks),
+        result_endpoints=result_endpoints,
+        original_terms=context.original_terms,
+        window_intervals=context.reserved_intervals,
+        window_bytes=context.reserved_bytes,
+        element_count=config.element_count,
+        kulisch_bits=config.kulisch_bits,
+        mtu=config.mtu,
+        accumulator=config.accumulator,
+        partial_wire=config.partial_wire,
+        output_format=config.output_format,
+        accepted_formats=formats,
+        kind=config.kind,
+        manager_mac=network.nodes[scenario.manager].mac,
+        manager_port=manager_port,
+        maximum_original_terms=config.maximum_original_terms,
+        rank_formats=formats,
+        bindings=tuple(records),
     )
     if context.reserved_bytes < len(ranks) * (config.mtu + 14):
         raise ValueError("compiled receive window lacks one frame per rank")
@@ -218,7 +218,9 @@ def control_frame(
     body: bytes = b"",
 ) -> bytes:
     """A command of the manager to the node."""
-    packet = ControlPacket(scenario.config.key, transaction, 0xFFFE, 0xFFFE, command, body=body)
+    packet = ControlPacket(
+        operation=scenario.config.key, command=command, transaction_id=transaction, body=body
+    )
     return encode_control_frame(
         packet,
         destination_mac=binding.node_mac,
@@ -482,7 +484,7 @@ class ReplayTransport:
         self.sent.append((port, frame))
 
     async def receive(
-        self, packet_class: PacketClass, *, port: int, destination_mac: bytes | None = None
+        self, packet_class: PacketClass, *, port: int, destination_mac: MacAddress | None = None
     ) -> bytes:
         for index, (frame_port, frame) in enumerate(self.received):
             if self.taken[index] or frame_port != port or len(frame) < 16:

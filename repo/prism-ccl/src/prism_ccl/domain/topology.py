@@ -5,18 +5,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from itertools import pairwise
 
-from .model import CollectiveKind, OperationConfig
+from .ethernet import NO_ENDPOINT, MacAddress
+from .model import CollectiveKind, NodeRole, OperationConfig
 
 
 @dataclass(frozen=True, slots=True)
 class PhysicalNode:
     name: str
-    mac: bytes
+    mac: MacAddress
     forwarding_only: bool = False
 
     def __post_init__(self) -> None:
-        if not self.name or len(self.mac) != 6:
-            raise ValueError("physical node needs a name and six-byte MAC")
+        if not self.name:
+            raise ValueError("physical node needs a name")
+        object.__setattr__(self, "mac", MacAddress(self.mac))
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,8 +43,10 @@ class PhysicalLink:
         raise ValueError("node is not incident to physical link")
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PrismCapacity:
+    """Resources of one PRISM node, as its capability records advertise them."""
+
     max_children: int
     max_endpoints: int
     window_intervals: int
@@ -73,7 +77,7 @@ class LogicalNode:
         return self.rank_id is not None
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class LogicalEdge:
     child: str
     parent: str
@@ -87,7 +91,7 @@ class LogicalEdge:
         if self.physical_path[0] != self.child or self.physical_path[-1] != self.parent:
             raise ValueError("physical path must connect logical edge endpoints")
         if any(
-            not 0 <= endpoint < 0xFFFF
+            not 0 <= endpoint < NO_ENDPOINT
             for endpoint in (
                 self.child_endpoint,
                 self.parent_endpoint,
@@ -99,7 +103,7 @@ class LogicalEdge:
 @dataclass(frozen=True, slots=True)
 class CompiledContext:
     node: str
-    role: str
+    role: NodeRole
     children: tuple[str, ...]
     parent: str | None
     result_destinations: tuple[str, ...]
@@ -236,15 +240,15 @@ class CollectiveTree:
                 raise ValueError("shared physical port lacks endpoint demultiplexing")
             parent = parents.get(node.name)
             role = (
-                "SINGLE"
+                NodeRole.SINGLE
                 if parent is None and all(by_name[child].is_rank for child in own_children)
-                else "ROOT"
+                else NodeRole.ROOT
                 if parent is None
-                else "LEAF"
+                else NodeRole.LEAF
                 if all(by_name[child].is_rank for child in own_children)
-                else "INTERNAL"
+                else NodeRole.INTERNAL
             )
-            if role != "SINGLE" and not capacity.multi_node_roles:
+            if role != NodeRole.SINGLE and not capacity.multi_node_roles:
                 raise ValueError("node advertises only current SINGLE capability")
             if config.kind == CollectiveKind.ALLREDUCE:
                 destinations = tuple(own_children)

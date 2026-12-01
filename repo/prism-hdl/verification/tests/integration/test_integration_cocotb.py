@@ -37,11 +37,9 @@ def control_frame(
     key: OperationKey, command: ControlCommand, transaction: int, element_count: int = 1
 ) -> bytes:
     packet = ControlPacket(
-        key,
-        transaction,
-        0xFFFE,
-        0xFFFE,
-        command,
+        operation=key,
+        command=command,
+        transaction_id=transaction,
         body=top_context(element_count) if command == ControlCommand.STAGE else b"",
     )
     return encode_control_frame(packet, destination_mac=NODE, source_mac=MANAGER, mtu=1500)
@@ -49,14 +47,14 @@ def control_frame(
 
 def rank_frame(key: OperationKey, rank: int, values: tuple[int, ...]) -> bytes:
     packet = DataPacket(
-        PacketClass.DATA,
-        key,
-        1,
-        10 + rank,
-        10 + rank,
-        rank + 1,
-        0,
-        (NumberGroup(ConcreteFormat.FP32, values),),
+        packet_class=PacketClass.DATA,
+        operation=key,
+        source_endpoint=1,
+        destination_endpoint=10 + rank,
+        stream_id=10 + rank,
+        packet_id=rank + 1,
+        first_element=0,
+        groups=(NumberGroup(ConcreteFormat.FP32, values),),
         last=True,
     )
     return encode_data_frame(

@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
-import struct
 from dataclasses import dataclass
 
 from ..domain.capabilities import CapabilityCatalog
-from ..domain.model import AccumulatorPolicy, CollectiveKind, OperationKey, PartialWirePolicy
+from ..domain.ethernet import CONTROL_ENDPOINT, MacAddress
+from ..domain.model import (
+    AccumulatorPolicy,
+    CollectiveKind,
+    NodeRole,
+    OperationKey,
+    PartialWirePolicy,
+)
 from ..domain.numbers import required_kulisch_bits
 from ..domain.topology import PrismCapacity
 from ..wire.capabilities import encode_capability_pages
@@ -16,11 +22,10 @@ from ..wire.control import (
     ControlPacket,
     ControlStatus,
     EndpointBindingRecord,
-    NodeRole,
     PeerKind,
     decode_control_frame,
 )
-from ..wire.data import PacketClass, decode_data_frame
+from ..wire.data import PacketClass, decode_data_frame, read_operation_key
 from .window import Admission, ReceiveWindow
 
 
@@ -41,13 +46,13 @@ class NodeReceiver:
     def __init__(
         self,
         *,
-        mac: bytes,
+        mac: MacAddress,
         ports: dict[int, int],
         capacity: PrismCapacity,
         capabilities: CapabilityCatalog,
-        manager_mac: bytes,
+        manager_mac: MacAddress,
         manager_port: int,
-        control_endpoint: int = 0xFFFE,
+        control_endpoint: int = CONTROL_ENDPOINT,
     ) -> None:
         self.mac = mac
         self.ports = dict(ports)
@@ -308,20 +313,18 @@ class NodeReceiver:
     @staticmethod
     def _ack(packet: ControlPacket, status: ControlStatus) -> ControlPacket:
         return ControlPacket(
-            packet.operation,
-            packet.transaction_id,
-            packet.destination_endpoint,
-            packet.source_endpoint,
-            ControlCommand.ACK,
-            int(status),
+            operation=packet.operation,
+            command=ControlCommand.ACK,
+            transaction_id=packet.transaction_id,
+            status=status,
+            source_endpoint=packet.destination_endpoint,
+            destination_endpoint=packet.source_endpoint,
         )
 
     def accept_data(self, frame: bytes, *, ingress_port: int) -> tuple[Admission, ReceiveWindow]:
         if frame[:6] != self.mac:
             raise ValueError("DATA destination MAC differs from node")
-        if len(frame) < 34:
-            raise ValueError("truncated DATA identity")
-        operation = OperationKey(*struct.unpack_from("!QHHHI", frame, 16))
+        operation = read_operation_key(frame)
         context = self.contexts.get(operation)
         if context is None or not context.active or context.windows is None:
             raise ValueError("operation configuration is not committed")

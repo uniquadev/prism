@@ -24,6 +24,7 @@ from prism_ccl.domain.topology import CollectiveTree, LogicalEdge, LogicalNode, 
 from prism_ccl.wire.data import CONTROL_WORD_BYTES, DATA_HEADER_BYTES, PacketClass
 from prism_ccl.world import PrismWorld
 from prism_experiments.artifacts import write_json
+from prism_ccl.domain.ethernet import MacAddress
 
 
 def fp32_bits(value: float) -> int:
@@ -32,12 +33,19 @@ def fp32_bits(value: float) -> int:
 
 def one_port_world() -> tuple[PrismWorld, CollectiveTree]:
     world = PrismWorld(manager="am")
-    world.add_node("am", bytes.fromhex("020000000000"))
-    world.add_node("hub", bytes.fromhex("020000000004"), forwarding_only=True)
+    world.add_node("am", MacAddress.local(0))
+    world.add_node("hub", MacAddress.local(4), forwarding_only=True)
     world.add_prism(
         "s",
-        bytes.fromhex("020000000003"),
-        capacity=PrismCapacity(8, 8, 8, 65536, True, False),
+        MacAddress.local(3),
+        capacity=PrismCapacity(
+            max_children=8,
+            max_endpoints=8,
+            window_intervals=8,
+            window_bytes=65536,
+            shared_port_demux=True,
+            multi_node_roles=False,
+        ),
     )
     world.connect("am", 1, "hub", 1)
     world.connect("hub", 2, "s", 0)
@@ -48,7 +56,13 @@ def one_port_world() -> tuple[PrismWorld, CollectiveTree]:
         world.add_node(name, bytes((2, 0, 0, 0, 0, rank + 10)))
         world.connect(name, 1, "hub", rank + 3)
         nodes.append(LogicalNode(name, rank))
-        edges.append(LogicalEdge(name, "s", 1, 10 + rank, (name, "hub", "s")))
+        edges.append(LogicalEdge(
+            child=name,
+            parent="s",
+            child_endpoint=1,
+            parent_endpoint=10 + rank,
+            physical_path=(name, "hub", "s"),
+        ))
     return world, CollectiveTree("s", tuple(nodes), tuple(edges))
 
 

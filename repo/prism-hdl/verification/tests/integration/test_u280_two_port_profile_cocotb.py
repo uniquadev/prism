@@ -8,6 +8,7 @@ from pathlib import Path
 
 import cocotb
 from ccl.world import CocotbSingleBackend
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import (
     AccumulatorPolicy,
     ConcreteFormat,
@@ -26,21 +27,42 @@ from tests.integration.test_prismworld_line_rate_target_cocotb import AxiRatePro
 def two_port_world():
     """Rank 0 and the manager behind a hub on port 0, rank 1 alone on port 1."""
     world = PrismWorld(manager="am")
-    world.add_node("am", bytes.fromhex("020000000000"))
-    world.add_node("hub", bytes.fromhex("020000000004"), forwarding_only=True)
+    world.add_node("am", MacAddress.local(0))
+    world.add_node("hub", MacAddress.local(4), forwarding_only=True)
     world.add_prism(
-        "s", bytes.fromhex("020000000003"), capacity=PrismCapacity(2, 2, 2, 65536, True, False)
+        "s",
+        MacAddress.local(3),
+        capacity=PrismCapacity(
+            max_children=2,
+            max_endpoints=2,
+            window_intervals=2,
+            window_bytes=65536,
+            shared_port_demux=True,
+            multi_node_roles=False,
+        ),
     )
     world.connect("am", 1, "hub", 1)
     world.connect("hub", 2, "s", 0)
-    world.add_node("r0", bytes((2, 0, 0, 0, 0, 10)))
-    world.add_node("r1", bytes((2, 0, 0, 0, 0, 11)))
+    world.add_node("r0", MacAddress.local(10))
+    world.add_node("r1", MacAddress.local(11))
     world.connect("r0", 1, "hub", 3)
     world.connect("r1", 1, "s", 1)
     nodes = [LogicalNode("s"), LogicalNode("r0", 0), LogicalNode("r1", 1)]
     edges = [
-        LogicalEdge("r0", "s", 1, 10, ("r0", "hub", "s")),
-        LogicalEdge("r1", "s", 1, 11, ("r1", "s")),
+        LogicalEdge(
+            child="r0",
+            parent="s",
+            child_endpoint=1,
+            parent_endpoint=10,
+            physical_path=("r0", "hub", "s"),
+        ),
+        LogicalEdge(
+            child="r1",
+            parent="s",
+            child_endpoint=1,
+            parent_endpoint=11,
+            physical_path=("r1", "s"),
+        ),
     ]
     return world, CollectiveTree("s", tuple(nodes), tuple(edges))
 

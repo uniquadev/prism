@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from prism_experiments.artifacts import new_run, repository_root, source_identity, write_json
+from prism_ccl.domain.ethernet import MacAddress
 
 HERE = Path(__file__).resolve().parents[2]
 ROOT = repository_root(HERE)
@@ -37,17 +38,23 @@ def configure_single(world: Any, *, mtu: int) -> dict[str, Any]:
     """One physical link per rank; derive the logical edges from those same ranks."""
     from prism_ccl.domain.topology import CollectiveTree, LogicalEdge, LogicalNode
 
-    world.add_node(world.manager, bytes.fromhex("020000000000"))
-    world.add_prism("switch", bytes.fromhex("020000000003"))
+    world.add_node(world.manager, MacAddress.local(0))
+    world.add_prism("switch", MacAddress.local(3))
     world.connect(world.manager, 1, "switch", 1, mtu=mtu)
     nodes = [LogicalNode("switch")]
     edges = []
     for rank in range(2):
         name = f"rank{rank}"
-        world.add_node(name, bytes([2, 0, 0, 0, 0, rank + 1]))
+        world.add_node(name, MacAddress.local(rank + 1))
         world.connect(name, 1, "switch", rank + 2, mtu=mtu)
         nodes.append(LogicalNode(name, rank))
-        edges.append(LogicalEdge(name, "switch", 1, 10 + rank, (name, "switch")))
+        edges.append(LogicalEdge(
+            child=name,
+            parent="switch",
+            child_endpoint=1,
+            parent_endpoint=10 + rank,
+            physical_path=(name, "switch"),
+        ))
     return {
         "tree": CollectiveTree("switch", tuple(nodes), tuple(edges)),
         "management_paths": {"switch": (world.manager, "switch")},

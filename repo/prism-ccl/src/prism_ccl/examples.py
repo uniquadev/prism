@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .application.reordering import ReorderPlan
 from .application.software import FaultPlan, SoftwareResult
+from .domain.ethernet import MacAddress
 from .domain.model import ConcreteFormat, TypedVector
 from .domain.topology import CollectiveTree, LogicalEdge, LogicalNode
 from .wire.data import PacketClass
@@ -13,8 +14,8 @@ from .world import PrismWorld
 def single_example(*, mtu: int = 1500) -> SoftwareResult:
     world = PrismWorld(manager="am")
     for index, name in enumerate(("am", "r0", "r1")):
-        world.add_node(name, bytes([2, 0, 0, 0, 0, index]))
-    world.add_prism("s", bytes([2, 0, 0, 0, 0, 3]))
+        world.add_node(name, MacAddress.local(index))
+    world.add_prism("s", MacAddress.local(3))
     world.connect("am", 1, "s", 1, mtu=mtu)
     world.connect("r0", 1, "s", 2, mtu=mtu)
     world.connect("r1", 1, "s", 3, mtu=mtu)
@@ -22,8 +23,20 @@ def single_example(*, mtu: int = 1500) -> SoftwareResult:
         "s",
         (LogicalNode("r0", 0), LogicalNode("r1", 1), LogicalNode("s")),
         (
-            LogicalEdge("r0", "s", 1, 10, ("r0", "s")),
-            LogicalEdge("r1", "s", 1, 11, ("r1", "s")),
+            LogicalEdge(
+                child="r0",
+                parent="s",
+                child_endpoint=1,
+                parent_endpoint=10,
+                physical_path=("r0", "s"),
+            ),
+            LogicalEdge(
+                child="r1",
+                parent="s",
+                child_endpoint=1,
+                parent_endpoint=11,
+                physical_path=("r1", "s"),
+            ),
         ),
     )
     world.register_allreduce(
@@ -48,10 +61,10 @@ def hierarchical_example(
 ) -> SoftwareResult:
     world = PrismWorld(manager="am")
     for index, name in enumerate(("am", "r0", "r1", "r2", "r3")):
-        world.add_node(name, bytes([2, 0, 0, 0, 0, index]))
-    world.add_node("forward", bytes([2, 0, 0, 0, 0, 5]), forwarding_only=True)
+        world.add_node(name, MacAddress.local(index))
+    world.add_node("forward", MacAddress.local(5), forwarding_only=True)
     for index, name in enumerate(("a", "b", "root"), start=6):
-        world.add_prism(name, bytes([2, 0, 0, 0, 0, index]))
+        world.add_prism(name, MacAddress.local(index))
     for left, left_port, right, right_port in (
         ("am", 1, "forward", 1),
         ("forward", 2, "a", 3),
@@ -75,12 +88,48 @@ def hierarchical_example(
             LogicalNode("root"),
         ),
         (
-            LogicalEdge("r0", "a", 1, 10, ("r0", "a")),
-            LogicalEdge("r1", "a", 1, 11, ("r1", "a")),
-            LogicalEdge("r2", "b", 1, 10, ("r2", "b")),
-            LogicalEdge("r3", "b", 1, 11, ("r3", "b")),
-            LogicalEdge("a", "root", 12, 20, ("a", "forward", "root")),
-            LogicalEdge("b", "root", 12, 21, ("b", "forward", "root")),
+            LogicalEdge(
+                child="r0",
+                parent="a",
+                child_endpoint=1,
+                parent_endpoint=10,
+                physical_path=("r0", "a"),
+            ),
+            LogicalEdge(
+                child="r1",
+                parent="a",
+                child_endpoint=1,
+                parent_endpoint=11,
+                physical_path=("r1", "a"),
+            ),
+            LogicalEdge(
+                child="r2",
+                parent="b",
+                child_endpoint=1,
+                parent_endpoint=10,
+                physical_path=("r2", "b"),
+            ),
+            LogicalEdge(
+                child="r3",
+                parent="b",
+                child_endpoint=1,
+                parent_endpoint=11,
+                physical_path=("r3", "b"),
+            ),
+            LogicalEdge(
+                child="a",
+                parent="root",
+                child_endpoint=12,
+                parent_endpoint=20,
+                physical_path=("a", "forward", "root"),
+            ),
+            LogicalEdge(
+                child="b",
+                parent="root",
+                child_endpoint=12,
+                parent_endpoint=21,
+                physical_path=("b", "forward", "root"),
+            ),
         ),
     )
     vectors = {

@@ -7,6 +7,7 @@ from typing import Any
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey
 from prism_ccl.wire.control import (
     ControlCommand,
@@ -18,10 +19,10 @@ from prism_ccl.wire.data import DataPacket, NumberGroup, PacketClass, encode_dat
 
 from tests.integration.test_single_control_plane_cocotb import CONTEXT
 
-KEY = OperationKey(1, 1, 0, 1, 1)
-NODE = bytes.fromhex("020000000003")
-MANAGER = bytes.fromhex("020000000000")
-RANKS = (bytes.fromhex("020000000001"), bytes.fromhex("020000000002"))
+KEY = OperationKey(job_id=1, group_id=1, operation_id=1, operation_generation=1)
+NODE = MacAddress.local(3)
+MANAGER = MacAddress.local(0)
+RANKS = (MacAddress.local(1), MacAddress.local(2))
 
 
 def key_bits() -> int:
@@ -29,21 +30,21 @@ def key_bits() -> int:
 
 
 def control(command: ControlCommand, transaction: int, body: bytes = b"") -> bytes:
-    packet = ControlPacket(KEY, transaction, 0xFFFE, 0xFFFE, command, body=body)
+    packet = ControlPacket(operation=KEY, command=command, transaction_id=transaction, body=body)
     return encode_control_frame(packet, destination_mac=NODE, source_mac=MANAGER, mtu=1500)
 
 
 def data(rank: int) -> bytes:
     value = 0x3F800000 if rank == 0 else 0x33800000
     packet = DataPacket(
-        PacketClass.DATA,
-        KEY,
-        1,
-        10 + rank,
-        10 + rank,
-        rank + 1,
-        0,
-        (NumberGroup(ConcreteFormat.FP32, (value,)),),
+        packet_class=PacketClass.DATA,
+        operation=KEY,
+        source_endpoint=1,
+        destination_endpoint=10 + rank,
+        stream_id=10 + rank,
+        packet_id=rank + 1,
+        first_element=0,
+        groups=(NumberGroup(ConcreteFormat.FP32, (value,)),),
         last=True,
     )
     return encode_data_frame(

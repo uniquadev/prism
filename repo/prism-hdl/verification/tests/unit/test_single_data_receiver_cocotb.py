@@ -9,13 +9,14 @@ from typing import Any
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey
 from prism_ccl.wire.data import DataPacket, NumberGroup, PacketClass, encode_data_frame
 
-KEY = OperationKey(1, 1, 0, 1, 1)
-NODE = bytes.fromhex("020000000003")
-RANK0 = bytes.fromhex("020000000001")
-RANK1 = bytes.fromhex("020000000002")
+KEY = OperationKey(job_id=1, group_id=1, operation_id=1, operation_generation=1)
+NODE = MacAddress.local(3)
+RANK0 = MacAddress.local(1)
+RANK1 = MacAddress.local(2)
 
 
 def key_bits() -> int:
@@ -38,14 +39,14 @@ def frame(
         else (NumberGroup(ConcreteFormat.BF16, (0x3380, 0xBF80)),)
     )
     packet = DataPacket(
-        PacketClass.DATA,
-        KEY,
-        1,
-        10 + rank,
-        10 + rank,
-        packet_id,
-        first_element,
-        default_groups if groups is None else groups,
+        packet_class=PacketClass.DATA,
+        operation=KEY,
+        source_endpoint=1,
+        destination_endpoint=10 + rank,
+        stream_id=10 + rank,
+        packet_id=packet_id,
+        first_element=first_element,
+        groups=default_groups if groups is None else groups,
         last=last,
     )
     return encode_data_frame(
@@ -168,14 +169,14 @@ async def bound_terminal_arithmetic_error_bypasses_numeric_window(dut: Any) -> N
     await initialize(dut)
     error = encode_data_frame(
         DataPacket(
-            PacketClass.DATA,
-            KEY,
-            1,
-            10,
-            10,
-            7,
-            2,
-            (),
+            packet_class=PacketClass.DATA,
+            operation=KEY,
+            source_endpoint=1,
+            destination_endpoint=10,
+            stream_id=10,
+            packet_id=7,
+            first_element=2,
+            groups=(),
             last=True,
             accumulation_inexact=True,
         ),
@@ -943,14 +944,14 @@ def other_frame(
     last: bool = True,
 ) -> bytes:
     packet = DataPacket(
-        PacketClass.DATA,
-        key,
-        1,
-        10,
-        10,
-        0,
-        first_element,
-        (NumberGroup(ConcreteFormat.FP16, (0x3C00, 0x3C00)),),
+        packet_class=PacketClass.DATA,
+        operation=key,
+        source_endpoint=1,
+        destination_endpoint=10,
+        stream_id=10,
+        packet_id=0,
+        first_element=first_element,
+        groups=(NumberGroup(ConcreteFormat.FP16, (0x3C00, 0x3C00)),),
         last=last,
     )
     return encode_data_frame(

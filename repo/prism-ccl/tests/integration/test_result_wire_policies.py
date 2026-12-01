@@ -4,6 +4,7 @@ from fractions import Fraction
 
 import pytest
 
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import (
     AccumulatorPolicy,
     ConcreteFormat,
@@ -20,7 +21,7 @@ from prism_ccl.world import PrismWorld
 def _run(accumulator: AccumulatorPolicy, output: ResultWirePolicy):
     world = PrismWorld(manager="am")
     for index, name in enumerate(("am", "r0", "r1", "s")):
-        mac = bytes((2, 0, 0, 0, 0, index))
+        mac = MacAddress.local(index)
         if name == "s":
             world.add_prism(name, mac)
         else:
@@ -31,7 +32,22 @@ def _run(accumulator: AccumulatorPolicy, output: ResultWirePolicy):
     tree = CollectiveTree(
         "s",
         (LogicalNode("r0", 0), LogicalNode("r1", 1), LogicalNode("s")),
-        (LogicalEdge("r0", "s", 1, 10, ("r0", "s")), LogicalEdge("r1", "s", 1, 11, ("r1", "s"))),
+        (
+            LogicalEdge(
+                child="r0",
+                parent="s",
+                child_endpoint=1,
+                parent_endpoint=10,
+                physical_path=("r0", "s"),
+            ),
+            LogicalEdge(
+                child="r1",
+                parent="s",
+                child_endpoint=1,
+                parent_endpoint=11,
+                physical_path=("r1", "s"),
+            ),
+        ),
     )
     world.register_reduce(
         "sum",

@@ -8,6 +8,7 @@ from pathlib import Path
 
 import cocotb
 from ccl.world import CocotbSingleBackend, compile_single, rank_data_frames
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import (
     AccumulatorPolicy,
     ConcreteFormat,
@@ -26,20 +27,37 @@ from tests.integration.test_prismworld_line_rate_target_cocotb import AxiRatePro
 
 def one_port_world():
     world = PrismWorld(manager="am")
-    world.add_node("am", bytes.fromhex("020000000000"))
-    world.add_node("hub", bytes.fromhex("020000000004"), forwarding_only=True)
+    world.add_node("am", MacAddress.local(0))
+    world.add_node("hub", MacAddress.local(4), forwarding_only=True)
     world.add_prism(
-        "s", bytes.fromhex("020000000003"), capacity=PrismCapacity(2, 2, 2, 65536, True, False)
+        "s",
+        MacAddress.local(3),
+        capacity=PrismCapacity(
+            max_children=2,
+            max_endpoints=2,
+            window_intervals=2,
+            window_bytes=65536,
+            shared_port_demux=True,
+            multi_node_roles=False,
+        ),
     )
     world.connect("am", 1, "hub", 1)
     world.connect("hub", 2, "s", 0)
     nodes, edges = [LogicalNode("s")], []
     for rank in range(2):
         name = f"r{rank}"
-        world.add_node(name, bytes((2, 0, 0, 0, 0, rank + 10)))
+        world.add_node(name, MacAddress.local(rank + 10))
         world.connect(name, 1, "hub", rank + 3)
         nodes.append(LogicalNode(name, rank))
-        edges.append(LogicalEdge(name, "s", 1, 10 + rank, (name, "hub", "s")))
+        edges.append(
+            LogicalEdge(
+                child=name,
+                parent="s",
+                child_endpoint=1,
+                parent_endpoint=10 + rank,
+                physical_path=(name, "hub", "s"),
+            )
+        )
     return world, CollectiveTree("s", tuple(nodes), tuple(edges))
 
 

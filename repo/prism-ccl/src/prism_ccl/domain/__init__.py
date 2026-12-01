@@ -4,11 +4,11 @@ from .model import (
     AccumulatorPolicy,
     CollectiveKind,
     ConcreteFormat,
+    NodeRole,
     OperationConfig,
     OperationKey,
     PartialWirePolicy,
     ResultWirePolicy,
-    ScalarBits,
     TypedVector,
 )
 
@@ -16,10 +16,10 @@ __all__ = [
     "AccumulatorPolicy",
     "CollectiveKind",
     "ConcreteFormat",
+    "NodeRole",
     "OperationConfig",
     "OperationKey",
     "PartialWirePolicy",
     "ResultWirePolicy",
-    "ScalarBits",
     "TypedVector",
 ]

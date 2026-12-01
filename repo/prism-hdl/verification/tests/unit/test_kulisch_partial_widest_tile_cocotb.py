@@ -8,27 +8,34 @@ from typing import Any
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey
 from prism_ccl.domain.numbers import ExactValue, encode_kulisch
 from prism_ccl.wire.data import DataPacket, NumberGroup, PacketClass, encode_data_frame
 
 WIDTH = 4096
 VALUE = encode_kulisch(ExactValue("finite", False, Fraction(1)), WIDTH)
-KEY = OperationKey(0x0102030405060708, 0x1122, 0x3344, 0x5566, 0x778899AA)
+KEY = OperationKey(
+    job_id=0x0102030405060708,
+    group_id=0x1122,
+    operation_id=0x5566,
+    group_generation=0x3344,
+    operation_generation=0x778899AA,
+)
 FRAME = encode_data_frame(
     DataPacket(
-        PacketClass.DATA,
-        KEY,
-        10,
-        11,
-        12,
-        17,
-        0,
-        (NumberGroup(ConcreteFormat.KULISCH, (VALUE,)),),
+        packet_class=PacketClass.DATA,
+        operation=KEY,
+        source_endpoint=10,
+        destination_endpoint=11,
+        stream_id=12,
+        packet_id=17,
+        first_element=0,
+        groups=(NumberGroup(ConcreteFormat.KULISCH, (VALUE,)),),
         last=True,
     ),
-    destination_mac=bytes.fromhex("001122334455"),
-    source_mac=bytes.fromhex("66778899aabb"),
+    destination_mac=MacAddress("00:11:22:33:44:55"),
+    source_mac=MacAddress("66:77:88:99:aa:bb"),
     mtu=576,
     kulisch_bits=WIDTH,
 )

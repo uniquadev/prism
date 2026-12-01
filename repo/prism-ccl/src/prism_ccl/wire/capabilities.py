@@ -7,11 +7,11 @@ import struct
 from ..domain.capabilities import CapabilityCatalog, CapabilityRecord
 from ..domain.model import AccumulatorPolicy, ConcreteFormat, PartialWirePolicy, ResultWirePolicy
 from ..domain.topology import PrismCapacity
+from .masks import CapabilityFlags, MtuMask
 
 _HEADER = struct.Struct("!HH")
 _RECORD = struct.Struct("!BBBBIIHHHHIHHI")
 assert _RECORD.size == 32
-_MTU_BIT = {576: 1 << 0, 1500: 1 << 1, 9000: 1 << 2}
 
 
 def encode_capabilities(catalog: CapabilityCatalog, capacity: PrismCapacity) -> bytes:
@@ -19,11 +19,12 @@ def encode_capabilities(catalog: CapabilityCatalog, capacity: PrismCapacity) -> 
         raise ValueError("too many capability records")
     entries: list[bytes] = []
     for record in catalog.records:
-        try:
-            mtu_mask = sum(_MTU_BIT[mtu] for mtu in record.mtus)
-        except KeyError as error:
-            raise ValueError("MTU has no assigned capability bit") from error
-        flags = int(capacity.shared_port_demux) | (int(capacity.multi_node_roles) << 1)
+        mtu_mask = MtuMask.of(record.mtus)
+        flags = CapabilityFlags(0)
+        if capacity.shared_port_demux:
+            flags |= CapabilityFlags.SHARED_PORT_DEMUX
+        if capacity.multi_node_roles:
+            flags |= CapabilityFlags.MULTI_NODE_ROLES
         entries.append(
             _RECORD.pack(
                 int(record.input_format),
@@ -91,20 +92,19 @@ def decode_capabilities(data: bytes) -> tuple[CapabilityCatalog, PrismCapacity]:
             max_endpoints,
             flags,
         ) = _RECORD.unpack_from(data, _HEADER.size + index * _RECORD.size)
-        if (
-            not 0 < max_replay_frames <= max_intervals
-            or flags & ~0x03
-            or mtu_mask & ~0x07
-            or not mtu_mask
-        ):
-            raise ValueError("invalid capability replay depth, flags or MTU mask")
+        try:
+            flags, mtu_mask = CapabilityFlags(flags), MtuMask(mtu_mask)
+        except ValueError as error:
+            raise ValueError("invalid capability flags or MTU mask") from error
+        if not 0 < max_replay_frames <= max_intervals or not mtu_mask:
+            raise ValueError("invalid capability replay depth or MTU mask")
         record_capacity = PrismCapacity(
-            max_children,
-            max_endpoints,
-            max_intervals,
-            max_bytes,
-            bool(flags & 1),
-            bool(flags & 2),
+            max_children=max_children,
+            max_endpoints=max_endpoints,
+            window_intervals=max_intervals,
+            window_bytes=max_bytes,
+            shared_port_demux=CapabilityFlags.SHARED_PORT_DEMUX in flags,
+            multi_node_roles=CapabilityFlags.MULTI_NODE_ROLES in flags,
         )
         if capacity is None:
             capacity = record_capacity
@@ -112,17 +112,17 @@ def decode_capabilities(data: bytes) -> tuple[CapabilityCatalog, PrismCapacity]:
             raise ValueError("capability records disagree on node resources")
         records.append(
             CapabilityRecord(
-                ConcreteFormat(input_format),
-                AccumulatorPolicy(accumulator),
-                PartialWirePolicy(partial_wire),
-                ResultWirePolicy(output_format),
-                max_terms,
-                max_elements,
-                max_bits,
-                tuple(mtu for mtu, bit in _MTU_BIT.items() if mtu_mask & bit),
-                max_intervals,
-                max_bytes,
-                max_replay_frames,
+                input_format=ConcreteFormat(input_format),
+                accumulator=AccumulatorPolicy(accumulator),
+                partial_wire=PartialWirePolicy(partial_wire),
+                output_format=ResultWirePolicy(output_format),
+                maximum_original_terms=max_terms,
+                maximum_vector_elements=max_elements,
+                maximum_kulisch_bits=max_bits,
+                mtus=mtu_mask.mtus,
+                maximum_window_intervals=max_intervals,
+                maximum_window_bytes=max_bytes,
+                maximum_replay_frames_per_binding=max_replay_frames,
             )
         )
     assert capacity is not None

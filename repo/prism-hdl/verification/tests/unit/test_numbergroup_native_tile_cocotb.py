@@ -7,6 +7,7 @@ from typing import Any
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey
 from prism_ccl.wire.data import DataPacket, NumberGroup, PacketClass, encode_data_frame
 
@@ -17,9 +18,15 @@ GOLDEN = bytes.fromhex(
     "01 00 0002 7f80 0000 "
     "02 00 0001 003c 0000"
 )
-KEY = OperationKey(0x0102030405060708, 0x1122, 0x3344, 0x5566, 0x778899AA)
-DST = bytes.fromhex("001122334455")
-SRC = bytes.fromhex("66778899aabb")
+KEY = OperationKey(
+    job_id=0x0102030405060708,
+    group_id=0x1122,
+    operation_id=0x5566,
+    group_generation=0x3344,
+    operation_generation=0x778899AA,
+)
+DST = MacAddress("00:11:22:33:44:55")
+SRC = MacAddress("66:77:88:99:aa:bb")
 
 
 async def initialize(dut: Any) -> None:
@@ -109,7 +116,15 @@ async def different_grouping_keeps_same_range_and_lane(dut: Any) -> None:
     ]
     for packet_id, groups in enumerate(layouts):
         packet = DataPacket(
-            PacketClass.DATA, KEY, packet_id, 2, 3, packet_id, 15, groups, last=True
+            packet_class=PacketClass.DATA,
+            operation=KEY,
+            source_endpoint=packet_id,
+            destination_endpoint=2,
+            stream_id=3,
+            packet_id=packet_id,
+            first_element=15,
+            groups=groups,
+            last=True,
         )
         frame = encode_data_frame(
             packet, destination_mac=DST, source_mac=SRC, mtu=1500, kulisch_bits=279
@@ -139,14 +154,14 @@ async def every_native_format_keeps_fixed_lanes_across_beats_and_tail(dut: Any) 
         values = tuple((index * 37 + 1) & ((1 << width) - 1) for index in range(51))
         frame = encode_data_frame(
             DataPacket(
-                PacketClass.DATA,
-                KEY,
-                1,
-                2,
-                3,
-                packet_id,
-                0,
-                (NumberGroup(fmt, values),),
+                packet_class=PacketClass.DATA,
+                operation=KEY,
+                source_endpoint=1,
+                destination_endpoint=2,
+                stream_id=3,
+                packet_id=packet_id,
+                first_element=0,
+                groups=(NumberGroup(fmt, values),),
                 last=True,
             ),
             destination_mac=DST,

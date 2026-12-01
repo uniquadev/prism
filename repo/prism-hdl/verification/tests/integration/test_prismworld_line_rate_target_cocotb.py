@@ -16,6 +16,7 @@ from ccl.examples import shared_port_world
 from ccl.world import CocotbSingleBackend
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import (
     AccumulatorPolicy,
     ConcreteFormat,
@@ -36,7 +37,9 @@ CLOCK_HZ = 250_000_000
 TARGET_GBPS = 100.0
 SHORT_ELEMENTS = 64
 STREAM_ELEMENTS = 4096
-NATIVE_RESULT_KEY = OperationKey(7, 3, 1, 9, 2)
+NATIVE_RESULT_KEY = OperationKey(
+    job_id=7, group_id=3, operation_id=9, group_generation=1, operation_generation=2
+)
 
 
 @dataclass(slots=True)
@@ -379,18 +382,18 @@ async def check_native_result(
         expected_frames.append(
             encode_data_frame(
                 DataPacket(
-                    PacketClass.RESULT,
-                    NATIVE_RESULT_KEY,
-                    11,
-                    1,
-                    1,
-                    frame_index + 2,
-                    first,
-                    (NumberGroup(output_format, expected_bits[first : first + count]),),
+                    packet_class=PacketClass.RESULT,
+                    operation=NATIVE_RESULT_KEY,
+                    source_endpoint=11,
+                    destination_endpoint=1,
+                    stream_id=1,
+                    packet_id=frame_index + 2,
+                    first_element=first,
+                    groups=(NumberGroup(output_format, expected_bits[first : first + count]),),
                     last=first + count == STREAM_ELEMENTS,
                 ),
-                destination_mac=bytes.fromhex("020000000002"),
-                source_mac=bytes.fromhex("020000000003"),
+                destination_mac=MacAddress.local(2),
+                source_mac=MacAddress.local(3),
                 mtu=1500,
                 kulisch_bits=320,
             )

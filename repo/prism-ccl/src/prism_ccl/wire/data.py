@@ -6,8 +6,10 @@ import struct
 from dataclasses import dataclass
 from enum import IntEnum
 
+from ..domain.ethernet import MacAddress
 from ..domain.model import FORMAT_BYTES, ConcreteFormat, OperationKey
 from ..domain.numbers import kulisch_element_bytes
+from .masks import DataFlags
 
 ETHERTYPE = 0x88B5
 VERSION_MAJOR = 2
@@ -16,12 +18,15 @@ ETHERNET_HEADER_BYTES = 14
 CONTROL_WORD_BYTES = 2
 DATA_HEADER_BYTES = 40
 GROUP_DESCRIPTOR_BYTES = 4
-ACCUMULATION_INEXACT_FLAG = 0x02
 MIN_ETHERNET_FRAME_BYTES = 60  # excludes FCS
+# The header of each packet class starts after the Ethernet header and the control word.
+CLASS_HEADER_OFFSET = ETHERNET_HEADER_BYTES + CONTROL_WORD_BYTES
 
 _ETHERNET = struct.Struct("!6s6sH")
 _DATA_HEADER = struct.Struct("!QHHHIHHIIHBBHHH")
 _GROUP_HEADER = struct.Struct("!BBH")
+# Every class header starts with the operation key.
+_OPERATION_KEY = struct.Struct("!QHHHI")
 assert _DATA_HEADER.size == DATA_HEADER_BYTES
 
 
@@ -30,6 +35,52 @@ class PacketClass(IntEnum):
     DATA = 0x02
     RESULT = 0x03
     PROGRESS = 0x04
+
+
+def control_word(packet_class: PacketClass) -> bytes:
+    """The two bytes after the EtherType: protocol version and packet class."""
+    return bytes([(VERSION_MAJOR << 4) | VERSION_MINOR, int(packet_class)])
+
+
+def build_frame(
+    packet_class: PacketClass,
+    payload: bytes,
+    *,
+    destination_mac: MacAddress,
+    source_mac: MacAddress,
+) -> bytes:
+    """A PRISM Ethernet frame (without FCS), padded to the Ethernet minimum."""
+    frame = (
+        _ETHERNET.pack(MacAddress(destination_mac), MacAddress(source_mac), ETHERTYPE)
+        + control_word(packet_class)
+        + payload
+    )
+    return frame + bytes(max(0, MIN_ETHERNET_FRAME_BYTES - len(frame)))
+
+
+def is_frame_of(frame: bytes, packet_class: PacketClass) -> bool:
+    """Whether the frame is a PRISM frame of this version and class."""
+    return (
+        len(frame) >= CLASS_HEADER_OFFSET
+        and int.from_bytes(frame[12:14], "big") == ETHERTYPE
+        and frame[ETHERNET_HEADER_BYTES:CLASS_HEADER_OFFSET] == control_word(packet_class)
+    )
+
+
+def read_operation_key(frame: bytes) -> OperationKey:
+    """The operation a PRISM frame belongs to, read before the rest is decoded."""
+    if len(frame) < CLASS_HEADER_OFFSET + _OPERATION_KEY.size:
+        raise ValueError("truncated PRISM frame: no operation key")
+    job_id, group_id, group_generation, operation_id, operation_generation = (
+        _OPERATION_KEY.unpack_from(frame, CLASS_HEADER_OFFSET)
+    )
+    return OperationKey(
+        job_id=job_id,
+        group_id=group_id,
+        group_generation=group_generation,
+        operation_id=operation_id,
+        operation_generation=operation_generation,
+    )
 
 
 def _unsigned(name: str, value: int, bits: int) -> None:
@@ -81,8 +132,10 @@ class NumberGroup:
         return _GROUP_HEADER.pack(int(self.format), 0, len(self.values)) + payload + padding
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class DataPacket:
+    """One DATA or RESULT frame: values of a stream, from one element on."""
+
     packet_class: PacketClass
     operation: OperationKey
     source_endpoint: int
@@ -124,20 +177,22 @@ class DataPacket:
 def encode_data_frame(
     packet: DataPacket,
     *,
-    destination_mac: bytes,
-    source_mac: bytes,
+    destination_mac: MacAddress,
+    source_mac: MacAddress,
     mtu: int,
     kulisch_bits: int,
 ) -> bytes:
-    if len(destination_mac) != 6 or len(source_mac) != 6:
-        raise ValueError("Ethernet MAC must be six bytes")
     if not 576 <= mtu <= 9216:
         raise ValueError("unsupported Ethernet payload MTU")
     body = b"".join(group.pack(kulisch_bits) for group in packet.groups)
     _unsigned("body_bytes", len(body), 16)
     if CONTROL_WORD_BYTES + DATA_HEADER_BYTES + len(body) > mtu:
         raise ValueError("header + groups + values + padding exceed MTU")
-    flags = int(packet.last) | (ACCUMULATION_INEXACT_FLAG if packet.accumulation_inexact else 0)
+    flags = DataFlags(0)
+    if packet.last:
+        flags |= DataFlags.LAST
+    if packet.accumulation_inexact:
+        flags |= DataFlags.ACCUMULATION_INEXACT
     header = _DATA_HEADER.pack(
         packet.operation.job_id,
         packet.operation.group_id,
@@ -155,15 +210,16 @@ def encode_data_frame(
         packet.stream_id,
         0,
     )
-    control = bytes([(VERSION_MAJOR << 4) | VERSION_MINOR, int(packet.packet_class)])
-    frame = _ETHERNET.pack(destination_mac, source_mac, ETHERTYPE) + control + header + body
-    return frame + bytes(max(0, MIN_ETHERNET_FRAME_BYTES - len(frame)))
+    return build_frame(
+        packet.packet_class,
+        header + body,
+        destination_mac=destination_mac,
+        source_mac=source_mac,
+    )
 
 
 def decode_data_frame(frame: bytes, *, mtu: int, kulisch_bits: int) -> DataPacket:
-    if len(frame) < max(
-        MIN_ETHERNET_FRAME_BYTES, ETHERNET_HEADER_BYTES + CONTROL_WORD_BYTES + DATA_HEADER_BYTES
-    ):
+    if len(frame) < max(MIN_ETHERNET_FRAME_BYTES, CLASS_HEADER_OFFSET + DATA_HEADER_BYTES):
         raise ValueError("truncated DATA/RES frame")
     if not 576 <= mtu <= 9216:
         raise ValueError("unsupported Ethernet payload MTU")
@@ -196,7 +252,11 @@ def decode_data_frame(frame: bytes, *, mtu: int, kulisch_bits: int) -> DataPacke
         stream_id,
         reserved,
     ) = _DATA_HEADER.unpack_from(frame, offset + CONTROL_WORD_BYTES)
-    if reserved or flags & ~(0x01 | ACCUMULATION_INEXACT_FLAG):
+    try:
+        flags = DataFlags(flags)
+    except ValueError as error:
+        raise ValueError("invalid DATA/RES header flags") from error
+    if reserved:
         raise ValueError("invalid DATA/RES header")
     if CONTROL_WORD_BYTES + DATA_HEADER_BYTES + body_bytes > mtu:
         raise ValueError("declared packet body exceeds MTU")
@@ -206,18 +266,25 @@ def decode_data_frame(frame: bytes, *, mtu: int, kulisch_bits: int) -> DataPacke
         raise ValueError("truncated NumberGroup body")
     if len(frame) > max(MIN_ETHERNET_FRAME_BYTES, body_end) or any(frame[body_end:]):
         raise ValueError("nonzero or excessive Ethernet padding")
-    if flags & ACCUMULATION_INEXACT_FLAG:
-        if flags != 0x03 or element_count or group_count or body_bytes:
+    key = OperationKey(
+        job_id=job_id,
+        group_id=group_id,
+        group_generation=group_generation,
+        operation_id=operation_id,
+        operation_generation=operation_generation,
+    )
+    if DataFlags.ACCUMULATION_INEXACT in flags:
+        if DataFlags.LAST not in flags or element_count or group_count or body_bytes:
             raise ValueError("invalid ACCUMULATION_INEXACT frame")
         return DataPacket(
-            packet_class,
-            OperationKey(job_id, group_id, group_generation, operation_id, operation_generation),
-            source_endpoint,
-            destination_endpoint,
-            stream_id,
-            packet_id,
-            first_element,
-            (),
+            packet_class=packet_class,
+            operation=key,
+            source_endpoint=source_endpoint,
+            destination_endpoint=destination_endpoint,
+            stream_id=stream_id,
+            packet_id=packet_id,
+            first_element=first_element,
+            groups=(),
             last=True,
             accumulation_inexact=True,
         )
@@ -264,13 +331,13 @@ def decode_data_frame(frame: bytes, *, mtu: int, kulisch_bits: int) -> DataPacke
     if cursor != body_end or sum(len(group.values) for group in groups) != element_count:
         raise ValueError("NumberGroup counts do not match packet header")
     return DataPacket(
-        packet_class,
-        OperationKey(job_id, group_id, group_generation, operation_id, operation_generation),
-        source_endpoint,
-        destination_endpoint,
-        stream_id,
-        packet_id,
-        first_element,
-        tuple(groups),
-        bool(flags & 1),
+        packet_class=packet_class,
+        operation=key,
+        source_endpoint=source_endpoint,
+        destination_endpoint=destination_endpoint,
+        stream_id=stream_id,
+        packet_id=packet_id,
+        first_element=first_element,
+        groups=tuple(groups),
+        last=DataFlags.LAST in flags,
     )

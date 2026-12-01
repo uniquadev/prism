@@ -151,7 +151,10 @@ async def run_reduction(
     # The board stays powered across the tests, so each operation is a new one.
     _operations += 1
     scenario, binding, expected = reduction(
-        input_format, output, elements, key=OperationKey(1, 1, 0, _operations, 0)
+        input_format,
+        output,
+        elements,
+        key=OperationKey(job_id=1, group_id=1, operation_id=_operations),
     )
     ports = BoardPorts(dut)
     ports.start()

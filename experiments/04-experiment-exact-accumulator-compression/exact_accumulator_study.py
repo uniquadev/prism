@@ -277,7 +277,7 @@ def ccl_packets(values: list[ExactValue], policy: str):
         groups = tuple(select_auto_groups(values, KULISCH_BITS, MTU))
     else:
         groups = tuple(fixed_groups(values, ConcreteFormat.KULISCH, KULISCH_BITS))
-    operation = OperationKey(1, 1, 0, 1, 0)
+    operation = OperationKey(job_id=1, group_id=1, operation_id=1)
     packets = tuple(packetize(groups, packet_class=PacketClass.RESULT,
                               operation=operation, source_endpoint=1,
                               destination_endpoint=2, stream_id=0,

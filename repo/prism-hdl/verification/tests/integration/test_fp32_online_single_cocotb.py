@@ -78,11 +78,9 @@ async def online_arrival_order_atomic_rejection_and_release(dut):
             # of the codec so software validation cannot hide an RTL acceptance bug.
             if case == 0:
                 stage = ControlPacket(
-                    scenario.config.key,
-                    8,
-                    0xFFFE,
-                    0xFFFE,
-                    ControlCommand.STAGE,
+                    operation=scenario.config.key,
+                    command=ControlCommand.STAGE,
+                    transaction_id=8,
                     body=binding.context.pack(),
                 )
                 invalid = bytearray(
@@ -107,14 +105,14 @@ async def online_arrival_order_atomic_rejection_and_release(dut):
             for number, rank in enumerate(order):
                 source = next(item for item in binding.ranks if item.rank == rank)
                 packet = DataPacket(
-                    PacketClass.DATA,
-                    scenario.config.key,
-                    source.peer_endpoint,
-                    source.local_endpoint,
-                    source.local_endpoint,
-                    rank + 1,
-                    0,
-                    (
+                    packet_class=PacketClass.DATA,
+                    operation=scenario.config.key,
+                    source_endpoint=source.peer_endpoint,
+                    destination_endpoint=source.local_endpoint,
+                    stream_id=source.local_endpoint,
+                    packet_id=rank + 1,
+                    first_element=0,
+                    groups=(
                         NumberGroup(ConcreteFormat.FP32, (values[rank],) * 17),
                         NumberGroup(ConcreteFormat.FP32, (values[rank],) * 18),
                     ),

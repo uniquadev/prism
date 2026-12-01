@@ -4,10 +4,12 @@ from dataclasses import replace
 
 import pytest
 
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import (
     AccumulatorPolicy,
     CollectiveKind,
     ConcreteFormat,
+    NodeRole,
     OperationConfig,
     OperationKey,
     PartialWirePolicy,
@@ -27,10 +29,19 @@ def _scenario(shared_demux: bool = True) -> tuple[PhysicalNetwork, CollectiveTre
     network = PhysicalNetwork()
     for index, name in enumerate(("r0", "r1", "r2", "r3", "a", "b", "root", "forward")):
         capacity = (
-            PrismCapacity(4, 8, 8, 8192, shared_demux, True) if name in {"a", "b", "root"} else None
+            PrismCapacity(
+                max_children=4,
+                max_endpoints=8,
+                window_intervals=8,
+                window_bytes=8192,
+                shared_port_demux=shared_demux,
+                multi_node_roles=True,
+            )
+            if name in {"a", "b", "root"}
+            else None
         )
         network.add_node(
-            PhysicalNode(name, bytes([2, 0, 0, 0, 0, index]), name == "forward"),
+            PhysicalNode(name, MacAddress.local(index), name == "forward"),
             capacity,
         )
     for left, left_port, right, right_port in (
@@ -52,16 +63,58 @@ def _scenario(shared_demux: bool = True) -> tuple[PhysicalNetwork, CollectiveTre
             LogicalNode("root"),
         ),
         (
-            LogicalEdge("r0", "a", 1, 10, ("r0", "a")),
-            LogicalEdge("r1", "a", 1, 11, ("r1", "a")),
-            LogicalEdge("r2", "b", 1, 10, ("r2", "b")),
-            LogicalEdge("r3", "b", 1, 11, ("r3", "b")),
-            LogicalEdge("a", "root", 12, 20, ("a", "forward", "root")),
-            LogicalEdge("b", "root", 12, 21, ("b", "forward", "root")),
+            LogicalEdge(
+                child="r0",
+                parent="a",
+                child_endpoint=1,
+                parent_endpoint=10,
+                physical_path=("r0", "a"),
+            ),
+            LogicalEdge(
+                child="r1",
+                parent="a",
+                child_endpoint=1,
+                parent_endpoint=11,
+                physical_path=("r1", "a"),
+            ),
+            LogicalEdge(
+                child="r2",
+                parent="b",
+                child_endpoint=1,
+                parent_endpoint=10,
+                physical_path=("r2", "b"),
+            ),
+            LogicalEdge(
+                child="r3",
+                parent="b",
+                child_endpoint=1,
+                parent_endpoint=11,
+                physical_path=("r3", "b"),
+            ),
+            LogicalEdge(
+                child="a",
+                parent="root",
+                child_endpoint=12,
+                parent_endpoint=20,
+                physical_path=("a", "forward", "root"),
+            ),
+            LogicalEdge(
+                child="b",
+                parent="root",
+                child_endpoint=12,
+                parent_endpoint=21,
+                physical_path=("b", "forward", "root"),
+            ),
         ),
     )
     config = OperationConfig(
-        OperationKey(1, 2, 3, 4, 5),
+        OperationKey(
+            job_id=1,
+            group_id=2,
+            operation_id=4,
+            group_generation=3,
+            operation_generation=5,
+        ),
         CollectiveKind.REDUCE,
         (0, 1, 2, 3),
         16,
@@ -78,7 +131,7 @@ def _scenario(shared_demux: bool = True) -> tuple[PhysicalNetwork, CollectiveTre
 def test_two_intermediates_and_forwarding_only_physical_node() -> None:
     network, tree, config = _scenario()
     contexts = {context.node: context for context in tree.compile(network, config)}
-    assert contexts["root"].role == "ROOT"
+    assert contexts["root"].role == NodeRole.ROOT
     assert contexts["root"].children == ("a", "b")
     assert contexts["root"].result_destinations == ("a",)
     assert contexts["a"].result_destinations == ("r1",)

@@ -6,6 +6,7 @@ from fractions import Fraction
 
 import pytest
 
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey
 from prism_ccl.domain.numbers import (
     ExactValue,
@@ -23,9 +24,15 @@ from prism_ccl.wire.data import (
     encode_data_frame,
 )
 
-KEY = OperationKey(0x0102030405060708, 0x1122, 0x3344, 0x5566, 0x778899AA)
-DST = bytes.fromhex("001122334455")
-SRC = bytes.fromhex("66778899aabb")
+KEY = OperationKey(
+    job_id=0x0102030405060708,
+    group_id=0x1122,
+    operation_id=0x5566,
+    group_generation=0x3344,
+    operation_generation=0x778899AA,
+)
+DST = MacAddress("00:11:22:33:44:55")
+SRC = MacAddress("66:77:88:99:aa:bb")
 
 # Independently transcribed from the field table, not produced by either codec.
 GOLDEN = bytes.fromhex(
@@ -46,14 +53,14 @@ ERROR_RESULT_GOLDEN = bytes.fromhex(
 
 def _packet() -> DataPacket:
     return DataPacket(
-        PacketClass.DATA,
-        KEY,
-        0x0102,
-        0x0304,
-        0x0F10,
-        0x0A0B0C0D,
-        9,
-        (
+        packet_class=PacketClass.DATA,
+        operation=KEY,
+        source_endpoint=0x0102,
+        destination_endpoint=0x0304,
+        stream_id=0x0F10,
+        packet_id=0x0A0B0C0D,
+        first_element=9,
+        groups=(
             NumberGroup(ConcreteFormat.INT8, (0x7F, 0x80)),
             NumberGroup(ConcreteFormat.FP16, (0x3C00,)),
         ),
@@ -73,14 +80,14 @@ def test_golden_bytes_independent_of_round_trip() -> None:
 
 def test_terminal_accumulation_error_is_distinct_from_delivery_ack() -> None:
     error = DataPacket(
-        PacketClass.RESULT,
-        KEY,
-        0x0102,
-        0x0304,
-        0x0F10,
-        0x0A0B0C0D,
-        9,
-        (),
+        packet_class=PacketClass.RESULT,
+        operation=KEY,
+        source_endpoint=0x0102,
+        destination_endpoint=0x0304,
+        stream_id=0x0F10,
+        packet_id=0x0A0B0C0D,
+        first_element=9,
+        groups=(),
         last=True,
         accumulation_inexact=True,
     )
@@ -94,7 +101,17 @@ def test_terminal_accumulation_error_is_distinct_from_delivery_ack() -> None:
     with pytest.raises(ValueError, match="ACCUMULATION_INEXACT"):
         decode_data_frame(bytes(corrupted), mtu=1500, kulisch_bits=279)
     with pytest.raises(ValueError, match="terminal"):
-        DataPacket(PacketClass.DATA, KEY, 1, 2, 3, 4, 0, (), accumulation_inexact=True)
+        DataPacket(
+            packet_class=PacketClass.DATA,
+            operation=KEY,
+            source_endpoint=1,
+            destination_endpoint=2,
+            stream_id=3,
+            packet_id=4,
+            first_element=0,
+            groups=(),
+            accumulation_inexact=True,
+        )
 
 
 @pytest.mark.parametrize("offset", [0, 13, 15, 28, 55, 59, 65, 70])
@@ -118,14 +135,14 @@ def test_invalid_counts_padding_and_boundaries() -> None:
         ) > 576 else decode_data_frame(GOLDEN, mtu=575, kulisch_bits=279)
     with pytest.raises(ValueError, match="interval"):
         DataPacket(
-            PacketClass.DATA,
-            KEY,
-            1,
-            2,
-            0,
-            0,
-            (1 << 32) - 1,
-            (NumberGroup(ConcreteFormat.INT8, (1, 2)),),
+            packet_class=PacketClass.DATA,
+            operation=KEY,
+            source_endpoint=1,
+            destination_endpoint=2,
+            stream_id=0,
+            packet_id=0,
+            first_element=(1 << 32) - 1,
+            groups=(NumberGroup(ConcreteFormat.INT8, (1, 2)),),
         )
     with pytest.raises(ValueError, match="count"):
         NumberGroup(ConcreteFormat.INT8, ())
@@ -150,14 +167,14 @@ def test_exact_subnormal_and_kulisch_specials() -> None:
 def test_one_widest_element_fits_minimum_mtu() -> None:
     value = encode_kulisch(ExactValue("finite", False, Fraction(1)), 4096)
     packet = DataPacket(
-        PacketClass.RESULT,
-        KEY,
-        1,
-        2,
-        3,
-        4,
-        0,
-        (NumberGroup(ConcreteFormat.KULISCH, (value,)),),
+        packet_class=PacketClass.RESULT,
+        operation=KEY,
+        source_endpoint=1,
+        destination_endpoint=2,
+        stream_id=3,
+        packet_id=4,
+        first_element=0,
+        groups=(NumberGroup(ConcreteFormat.KULISCH, (value,)),),
         last=True,
     )
     frame = encode_data_frame(

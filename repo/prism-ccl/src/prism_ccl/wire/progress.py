@@ -6,11 +6,21 @@ import struct
 from dataclasses import dataclass
 from enum import IntEnum
 
+from ..domain.ethernet import MacAddress
 from ..domain.model import OperationKey
-from .data import ETHERTYPE, MIN_ETHERNET_FRAME_BYTES, VERSION_MAJOR, VERSION_MINOR, PacketClass
+from .data import (
+    CLASS_HEADER_OFFSET,
+    CONTROL_WORD_BYTES,
+    MIN_ETHERNET_FRAME_BYTES,
+    PacketClass,
+    build_frame,
+    is_frame_of,
+)
+from .masks import ProgressFlags
 
 PROGRESS_HEADER_BYTES = 44
-_ETHERNET = struct.Struct("!6s6sH")
+# The selective-gap intervals follow the header.
+PROGRESS_HOLES_OFFSET = CLASS_HEADER_OFFSET + PROGRESS_HEADER_BYTES
 _PROGRESS = struct.Struct("!QHHHI HHH II HI BB HH")
 _HOLE = struct.Struct("!II")
 assert _PROGRESS.size == PROGRESS_HEADER_BYTES
@@ -24,8 +34,10 @@ class ProgressStatus(IntEnum):
     REJECTED = 4
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ProgressPacket:
+    """Hop-local acknowledgement of one DATA stream, with credits and gaps."""
+
     operation: OperationKey
     source_endpoint: int
     destination_endpoint: int
@@ -59,12 +71,10 @@ class ProgressPacket:
 
 
 def encode_progress_frame(
-    packet: ProgressPacket, *, destination_mac: bytes, source_mac: bytes, mtu: int
+    packet: ProgressPacket, *, destination_mac: MacAddress, source_mac: MacAddress, mtu: int
 ) -> bytes:
-    if len(destination_mac) != 6 or len(source_mac) != 6:
-        raise ValueError("Ethernet MAC must be six bytes")
     body = b"".join(_HOLE.pack(first, last) for first, last in packet.holes)
-    if not 576 <= mtu <= 9216 or 2 + PROGRESS_HEADER_BYTES + len(body) > mtu:
+    if not 576 <= mtu <= 9216 or CONTROL_WORD_BYTES + PROGRESS_HEADER_BYTES + len(body) > mtu:
         raise ValueError("PROGRESS exceeds negotiated MTU")
     header = _PROGRESS.pack(
         packet.operation.job_id,
@@ -80,26 +90,22 @@ def encode_progress_frame(
         packet.credit_intervals,
         packet.credit_bytes,
         int(packet.status),
-        int(packet.complete),
+        ProgressFlags.COMPLETE if packet.complete else ProgressFlags(0),
         len(packet.holes),
         0,
     )
-    frame = (
-        _ETHERNET.pack(destination_mac, source_mac, ETHERTYPE)
-        + bytes([(VERSION_MAJOR << 4) | VERSION_MINOR, int(PacketClass.PROGRESS)])
-        + header
-        + body
+    return build_frame(
+        PacketClass.PROGRESS,
+        header + body,
+        destination_mac=destination_mac,
+        source_mac=source_mac,
     )
-    return frame + bytes(max(0, MIN_ETHERNET_FRAME_BYTES - len(frame)))
 
 
 def decode_progress_frame(frame: bytes, *, mtu: int) -> ProgressPacket:
-    if len(frame) < max(MIN_ETHERNET_FRAME_BYTES, 14 + 2 + PROGRESS_HEADER_BYTES):
+    if len(frame) < max(MIN_ETHERNET_FRAME_BYTES, PROGRESS_HOLES_OFFSET):
         raise ValueError("truncated PROGRESS frame")
-    _dst, _src, ethertype = _ETHERNET.unpack_from(frame)
-    if ethertype != ETHERTYPE or frame[14:16] != bytes(
-        [(VERSION_MAJOR << 4) | VERSION_MINOR, int(PacketClass.PROGRESS)]
-    ):
+    if not is_frame_of(frame, PacketClass.PROGRESS):
         raise ValueError("invalid PROGRESS frame type or version")
     (
         job_id,
@@ -118,32 +124,41 @@ def decode_progress_frame(frame: bytes, *, mtu: int) -> ProgressPacket:
         flags,
         hole_count,
         reserved,
-    ) = _PROGRESS.unpack_from(frame, 16)
-    end = 14 + 2 + PROGRESS_HEADER_BYTES + hole_count * _HOLE.size
+    ) = _PROGRESS.unpack_from(frame, CLASS_HEADER_OFFSET)
+    end = PROGRESS_HOLES_OFFSET + hole_count * _HOLE.size
+    try:
+        flags = ProgressFlags(flags)
+    except ValueError as error:
+        raise ValueError("invalid PROGRESS flags") from error
     if (
         reserved
-        or flags & ~1
         or hole_count > 32
-        or 2 + PROGRESS_HEADER_BYTES + hole_count * _HOLE.size > mtu
+        or CONTROL_WORD_BYTES + PROGRESS_HEADER_BYTES + hole_count * _HOLE.size > mtu
         or len(frame) < end
     ):
         raise ValueError("invalid PROGRESS length or reserved field")
     if len(frame) > max(MIN_ETHERNET_FRAME_BYTES, end) or any(frame[end:]):
         raise ValueError("invalid Ethernet padding")
     holes = tuple(
-        _HOLE.unpack_from(frame, 14 + 2 + PROGRESS_HEADER_BYTES + index * 8)
+        _HOLE.unpack_from(frame, PROGRESS_HOLES_OFFSET + index * _HOLE.size)
         for index in range(hole_count)
     )
     return ProgressPacket(
-        OperationKey(job_id, group_id, group_generation, operation_id, operation_generation),
-        source_endpoint,
-        destination_endpoint,
-        stream_id,
-        packet_id,
-        cumulative_element,
-        credit_intervals,
-        credit_bytes,
-        ProgressStatus(status),
-        bool(flags),
-        holes,
+        operation=OperationKey(
+            job_id=job_id,
+            group_id=group_id,
+            group_generation=group_generation,
+            operation_id=operation_id,
+            operation_generation=operation_generation,
+        ),
+        source_endpoint=source_endpoint,
+        destination_endpoint=destination_endpoint,
+        stream_id=stream_id,
+        packet_id=packet_id,
+        cumulative_element=cumulative_element,
+        credit_intervals=credit_intervals,
+        credit_bytes=credit_bytes,
+        status=ProgressStatus(status),
+        complete=ProgressFlags.COMPLETE in flags,
+        holes=holes,
     )

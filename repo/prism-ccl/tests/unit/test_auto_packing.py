@@ -12,6 +12,7 @@ from prism_ccl.application.packing import (
     packetize,
     select_auto_groups,
 )
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey
 from prism_ccl.domain.numbers import decode_native
 from prism_ccl.wire.data import (
@@ -61,7 +62,13 @@ def test_bounded_auto_against_exact_reference_and_fixed_fp32() -> None:
 def test_packetizer_splits_long_group_without_preserving_input_chunks() -> None:
     values = tuple(decode_native(0x3F800000, ConcreteFormat.FP32) for _ in range(401))
     groups = fixed_groups(values, ConcreteFormat.FP32, 279)
-    key = OperationKey(1, 2, 3, 4, 5)
+    key = OperationKey(
+        job_id=1,
+        group_id=2,
+        operation_id=4,
+        group_generation=3,
+        operation_generation=5,
+    )
     packets = tuple(
         packetize(
             groups,
@@ -83,8 +90,8 @@ def test_packetizer_splits_long_group_without_preserving_input_chunks() -> None:
     for packet in packets:
         frame = encode_data_frame(
             packet,
-            destination_mac=bytes.fromhex("001122334455"),
-            source_mac=bytes.fromhex("66778899aabb"),
+            destination_mac=MacAddress("00:11:22:33:44:55"),
+            source_mac=MacAddress("66:77:88:99:aa:bb"),
             mtu=576,
             kulisch_bits=279,
         )
@@ -94,7 +101,13 @@ def test_packetizer_splits_long_group_without_preserving_input_chunks() -> None:
 
 @pytest.mark.parametrize("mtu,maximum", [(576, 528), (1500, 1452)])
 def test_int8_group_maximum_is_set_by_mtu(mtu: int, maximum: int) -> None:
-    key = OperationKey(1, 2, 3, 4, 5)
+    key = OperationKey(
+        job_id=1,
+        group_id=2,
+        operation_id=4,
+        group_generation=3,
+        operation_generation=5,
+    )
     group = NumberGroup(ConcreteFormat.INT8, (1,) * (maximum + 1))
     packets = tuple(
         packetize(
@@ -113,9 +126,19 @@ def test_int8_group_maximum_is_set_by_mtu(mtu: int, maximum: int) -> None:
     assert [packet.first_element for packet in packets] == [0, maximum]
     with pytest.raises(ValueError, match="exceed MTU"):
         encode_data_frame(
-            DataPacket(PacketClass.DATA, key, 1, 2, 3, 0, 0, (group,), last=True),
-            destination_mac=bytes.fromhex("001122334455"),
-            source_mac=bytes.fromhex("66778899aabb"),
+            DataPacket(
+                packet_class=PacketClass.DATA,
+                operation=key,
+                source_endpoint=1,
+                destination_endpoint=2,
+                stream_id=3,
+                packet_id=0,
+                first_element=0,
+                groups=(group,),
+                last=True,
+            ),
+            destination_mac=MacAddress("00:11:22:33:44:55"),
+            source_mac=MacAddress("66:77:88:99:aa:bb"),
             mtu=mtu,
             kulisch_bits=279,
         )
@@ -129,7 +152,13 @@ def test_auto_total_line_cost_against_global_oracle_and_fixed_format() -> None:
         (ConcreteFormat.BF16, 0x0001),
         (ConcreteFormat.FP32, 0x3F800001),
     )
-    key = OperationKey(9, 8, 7, 6, 5)
+    key = OperationKey(
+        job_id=9,
+        group_id=8,
+        operation_id=6,
+        group_generation=7,
+        operation_generation=5,
+    )
     for mtu in (576, 1500):
         for length in (1, 2, 3, 5, 8, 9, 12):
             for _ in range(3):

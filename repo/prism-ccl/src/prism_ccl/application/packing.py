@@ -189,14 +189,14 @@ def packetize(
         if not pending:
             raise ValueError("zero-length DATA/RES packet is invalid")
         packet = DataPacket(
-            packet_class,
-            operation,
-            source_endpoint,
-            destination_endpoint,
-            stream_id,
-            packet_id,
-            position,
-            tuple(pending),
+            packet_class=packet_class,
+            operation=operation,
+            source_endpoint=source_endpoint,
+            destination_endpoint=destination_endpoint,
+            stream_id=stream_id,
+            packet_id=packet_id,
+            first_element=position,
+            groups=tuple(pending),
             last=last,
         )
         packet_id += 1

@@ -6,6 +6,7 @@ from typing import Any
 
 import cocotb
 from cocotb.triggers import Timer
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import OperationKey
 from prism_ccl.wire.control import ControlCommand, ControlPacket, encode_control_frame
 
@@ -57,16 +58,22 @@ async def independent_control_header_offsets_and_handshake(dut: Any) -> None:
 @cocotb.test()
 async def production_codec_matches_independent_header(dut: Any) -> None:
     packet = ControlPacket(
-        OperationKey(0x0102030405060708, 0x1122, 0x3344, 0x5566, 0x778899AA),
-        0x0A0B0C0D,
-        0x0102,
-        0x0304,
-        ControlCommand.CAPS_QUERY,
+        operation=OperationKey(
+            job_id=0x0102030405060708,
+            group_id=0x1122,
+            operation_id=0x5566,
+            group_generation=0x3344,
+            operation_generation=0x778899AA,
+        ),
+        command=ControlCommand.CAPS_QUERY,
+        transaction_id=0x0A0B0C0D,
+        source_endpoint=0x0102,
+        destination_endpoint=0x0304,
     )
     encoded = encode_control_frame(
         packet,
-        destination_mac=bytes.fromhex("001122334455"),
-        source_mac=bytes.fromhex("66778899aabb"),
+        destination_mac=MacAddress("00:11:22:33:44:55"),
+        source_mac=MacAddress("66:77:88:99:aa:bb"),
         mtu=1500,
     )
     assert encoded == GOLDEN

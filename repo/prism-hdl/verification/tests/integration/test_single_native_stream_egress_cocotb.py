@@ -7,10 +7,11 @@ from typing import Any
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.wire.data import PacketClass, decode_data_frame
 
-NODE = bytes.fromhex("020000000003")
-RANKS = (bytes.fromhex("020000000001"), bytes.fromhex("020000000002"))
+NODE = MacAddress.local(3)
+RANKS = (MacAddress.local(1), MacAddress.local(2))
 
 
 def result_value(index: int, width: int) -> int:

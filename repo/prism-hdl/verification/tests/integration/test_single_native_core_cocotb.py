@@ -35,14 +35,14 @@ def reduce_context() -> bytes:
 
 def expected_result(slot: int) -> bytes:
     packet = DataPacket(
-        PacketClass.RESULT,
-        KEY,
-        10 + slot,
-        1,
-        1,
-        slot + 1,
-        0,
-        (NumberGroup(ConcreteFormat.FP32, (0x3F800000,)),),
+        packet_class=PacketClass.RESULT,
+        operation=KEY,
+        source_endpoint=10 + slot,
+        destination_endpoint=1,
+        stream_id=1,
+        packet_id=slot + 1,
+        first_element=0,
+        groups=(NumberGroup(ConcreteFormat.FP32, (0x3F800000,)),),
         last=True,
     )
     return encode_data_frame(
@@ -149,14 +149,14 @@ async def exact_result_reaches_both_ranks_without_final_rounding(dut: Any) -> No
     expected = [
         encode_data_frame(
             DataPacket(
-                PacketClass.RESULT,
-                KEY,
-                10 + slot,
-                1,
-                1,
-                slot + 1,
-                0,
-                (NumberGroup(ConcreteFormat.KULISCH, (encoded,)),),
+                packet_class=PacketClass.RESULT,
+                operation=KEY,
+                source_endpoint=10 + slot,
+                destination_endpoint=1,
+                stream_id=1,
+                packet_id=slot + 1,
+                first_element=0,
+                groups=(NumberGroup(ConcreteFormat.KULISCH, (encoded,)),),
                 last=True,
             ),
             destination_mac=RANKS[slot],

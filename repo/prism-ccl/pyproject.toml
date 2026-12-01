@@ -9,6 +9,7 @@ dependencies = []
 
 [project.scripts]
 prism-pcap = "prism_ccl.cli.pcap_dump:main"
+prism-probe = "prism_ccl.cli.probe:main"
 prism-single = "prism_ccl.cli.single_run:main"
 
 [dependency-groups]

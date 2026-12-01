@@ -88,14 +88,14 @@ async def inbound_arithmetic_error_reaches_the_result_rank(dut: Any) -> None:
         await backend._control(ports, scenario, binding, ControlCommand.COMMIT, 11)
         source = binding.ranks[0]
         error = DataPacket(
-            PacketClass.DATA,
-            scenario.config.key,
-            source.peer_endpoint,
-            source.local_endpoint,
-            source.local_endpoint,
-            1,
-            0,
-            (),
+            packet_class=PacketClass.DATA,
+            operation=scenario.config.key,
+            source_endpoint=source.peer_endpoint,
+            destination_endpoint=source.local_endpoint,
+            stream_id=source.local_endpoint,
+            packet_id=1,
+            first_element=0,
+            groups=(),
             last=True,
             accumulation_inexact=True,
         )

@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 
 from prism_ccl.domain.capabilities import single_rtl_capabilities, software_capabilities
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import (
     AccumulatorPolicy,
     CollectiveKind,
@@ -20,28 +21,36 @@ from prism_ccl.wire.control import ContextRecord, EndpointBindingRecord, NodeRol
 def _record() -> ContextRecord:
     formats = frozenset({ConcreteFormat.FP32})
     return ContextRecord(
-        NodeRole.SINGLE,
-        None,
-        (10,),
-        (10,),
-        1,
-        8,
-        8192,
-        1,
-        280,
-        1500,
-        AccumulatorPolicy.KULISCH_FIXED,
-        PartialWirePolicy.AUTO,
-        ConcreteFormat.FP32,
-        formats,
-        CollectiveKind.ALLREDUCE,
-        bytes.fromhex("020000000000"),
-        1,
-        1,
-        formats,
-        (
+        role=NodeRole.SINGLE,
+        parent_endpoint=None,
+        child_endpoints=(10,),
+        result_endpoints=(10,),
+        original_terms=1,
+        window_intervals=8,
+        window_bytes=8192,
+        element_count=1,
+        kulisch_bits=280,
+        mtu=1500,
+        accumulator=AccumulatorPolicy.KULISCH_FIXED,
+        partial_wire=PartialWirePolicy.AUTO,
+        output_format=ConcreteFormat.FP32,
+        accepted_formats=formats,
+        kind=CollectiveKind.ALLREDUCE,
+        manager_mac=MacAddress.local(0),
+        manager_port=1,
+        maximum_original_terms=1,
+        rank_formats=formats,
+        bindings=(
             EndpointBindingRecord(
-                10, 1, 2, PeerKind.RANK, bytes.fromhex("020000000001"), 0, 1, formats, True
+                local_endpoint=10,
+                peer_endpoint=1,
+                local_port=2,
+                peer_kind=PeerKind.RANK,
+                peer_mac=MacAddress.local(1),
+                rank_id=0,
+                original_terms=1,
+                formats=formats,
+                result_enabled=True,
             ),
         ),
     )
@@ -49,7 +58,7 @@ def _record() -> ContextRecord:
 
 def config(output: ResultWirePolicy) -> OperationConfig:
     return OperationConfig(
-        OperationKey(1, 1, 0, 1, 0),
+        OperationKey(job_id=1, group_id=1, operation_id=1),
         CollectiveKind.ALLREDUCE,
         (0, 1),
         64,

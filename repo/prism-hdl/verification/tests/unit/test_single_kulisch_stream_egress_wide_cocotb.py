@@ -9,6 +9,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
 from cocotb.utils import get_sim_time
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat
 from prism_ccl.domain.numbers import ExactValue, encode_kulisch
 from prism_ccl.wire.data import PacketClass, decode_data_frame
@@ -77,8 +78,8 @@ async def run_exact_auto_result(
     dut.s_local_endpoints.value = 10
     dut.s_peer_endpoints.value = 1
     dut.s_local_ports.value = 2
-    dut.s_peer_macs.value = int.from_bytes(bytes.fromhex("020000000001"), "big")
-    dut.s_local_mac.value = int.from_bytes(bytes.fromhex("020000000003"), "big")
+    dut.s_peer_macs.value = int.from_bytes(MacAddress.local(1), "big")
+    dut.s_local_mac.value = int.from_bytes(MacAddress.local(3), "big")
     dut.m_store_read_ready.value = 1
     dut.s_tile_first_element.value = 0
     dut.s_tile_keep.value = (1 << lanes) - 1
@@ -233,8 +234,8 @@ async def start_result(dut: Any, lanes: int, total: int, *, start_clock: bool) -
     dut.s_local_endpoints.value = 10
     dut.s_peer_endpoints.value = 1
     dut.s_local_ports.value = 2
-    dut.s_peer_macs.value = int.from_bytes(bytes.fromhex("020000000001"), "big")
-    dut.s_local_mac.value = int.from_bytes(bytes.fromhex("020000000003"), "big")
+    dut.s_peer_macs.value = int.from_bytes(MacAddress.local(1), "big")
+    dut.s_local_mac.value = int.from_bytes(MacAddress.local(3), "big")
     dut.m_store_read_ready.value = 1
     dut.s_tile_first_element.value = 0
     dut.s_tile_keep.value = 0

@@ -188,9 +188,17 @@ class JointOptimizerTest(unittest.TestCase):
                     f = joint.FORMATS.index(group["format"])
                     encoded = tuple(int.from_bytes(w, "little") for w in prepared[f][start:start + count])
                 groups.append(NumberGroup(fmt, encoded))
-            wire = DataPacket(s.PacketClass.RESULT, s.OperationKey(1, 1, 0, 1, 0),
-                              1, 2, 0, i, packet["first_element"], tuple(groups),
-                              last=i == len(result["packet_plan"]) - 1)
+            wire = DataPacket(
+                packet_class=s.PacketClass.RESULT,
+                operation=s.OperationKey(job_id=1, group_id=1, operation_id=1),
+                source_endpoint=1,
+                destination_endpoint=2,
+                stream_id=0,
+                packet_id=i,
+                first_element=packet["first_element"],
+                groups=tuple(groups),
+                last=i == len(result["packet_plan"]) - 1,
+            )
             frames.append(s.encode_data_frame(wire, destination_mac=b"\0" * 6,
                                              source_mac=b"\0" * 6, mtu=s.MTU,
                                              kulisch_bits=s.KULISCH_BITS))

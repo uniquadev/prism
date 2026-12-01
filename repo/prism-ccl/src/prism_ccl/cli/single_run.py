@@ -17,6 +17,8 @@ import time
 
 from ..application.single import SingleBinding, compile_single, run_single
 from ..application.software import Scenario
+from ..board import U280
+from ..domain.ethernet import MacAddress
 from ..domain.model import (
     AccumulatorPolicy,
     ConcreteFormat,
@@ -29,22 +31,27 @@ from ..domain.numbers import ExactValue, combine_exact, decode_native, round_nat
 from ..domain.topology import CollectiveTree, LogicalEdge, LogicalNode, PrismCapacity
 from ..world import PrismWorld
 
-# The addresses the U280 board top is built with.
-NODE_MAC = bytes.fromhex("025052495300")
-MANAGER_MAC = bytes.fromhex("0250524953ff")
-RANK_MACS = (bytes.fromhex("02000000000a"), bytes.fromhex("02000000000b"))
+# The resources of the U280 board build.
+U280_CAPACITY = PrismCapacity(
+    max_children=2,
+    max_endpoints=2,
+    window_intervals=2,
+    window_bytes=65536,
+    shared_port_demux=True,
+    multi_node_roles=False,
+)
 
 
 def single_world(
-    node_mac: bytes = NODE_MAC,
-    manager_mac: bytes = MANAGER_MAC,
-    rank_macs: tuple[bytes, bytes] = RANK_MACS,
+    node_mac: MacAddress = U280.node,
+    manager_mac: MacAddress = U280.manager,
+    rank_macs: tuple[MacAddress, ...] = U280.ranks,
 ) -> tuple[PrismWorld, CollectiveTree]:
     """The manager and two ranks reach port 0 of the node through one switch."""
     world = PrismWorld(manager="am")
     world.add_node("am", manager_mac)
-    world.add_node("switch", bytes.fromhex("020000000004"), forwarding_only=True)
-    world.add_prism("s", node_mac, capacity=PrismCapacity(2, 2, 2, 65536, True, False))
+    world.add_node("switch", MacAddress.local(4), forwarding_only=True)
+    world.add_prism("s", node_mac, capacity=U280_CAPACITY)
     world.connect("am", 1, "switch", 1)
     world.connect("switch", 2, "s", 0)
     nodes, edges = [LogicalNode("s")], []
@@ -53,7 +60,15 @@ def single_world(
         world.add_node(name, mac)
         world.connect(name, 1, "switch", rank + 3)
         nodes.append(LogicalNode(name, rank))
-        edges.append(LogicalEdge(name, "s", 1, 10 + rank, (name, "switch", "s")))
+        edges.append(
+            LogicalEdge(
+                child=name,
+                parent="s",
+                child_endpoint=1,
+                parent_endpoint=10 + rank,
+                physical_path=(name, "switch", "s"),
+            )
+        )
     return world, CollectiveTree("s", tuple(nodes), tuple(edges))
 
 
@@ -102,13 +117,6 @@ def reduction(
     return scenario, binding, expected
 
 
-def _mac(text: str) -> bytes:
-    value = bytes.fromhex(text.replace(":", ""))
-    if len(value) != 6:
-        raise argparse.ArgumentTypeError(f"not a MAC address: {text}")
-    return value
-
-
 def main(argv: list[str] | None = None) -> int:
     from ..transport.raw import RawEthernetTransport
 
@@ -117,8 +125,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--input", default="FP32", choices=[f.name for f in ConcreteFormat])
     parser.add_argument("--output", default="FP32", choices=[p.name for p in ResultWirePolicy])
     parser.add_argument("--elements", type=int, default=4096)
-    parser.add_argument("--node-mac", type=_mac, default=NODE_MAC)
-    parser.add_argument("--manager-mac", type=_mac, default=MANAGER_MAC)
+    parser.add_argument("--node-mac", type=MacAddress, default=U280.node)
+    parser.add_argument("--manager-mac", type=MacAddress, default=U280.manager)
     parser.add_argument("--timeout", type=float, default=5.0, help="seconds per awaited frame")
     arguments = parser.parse_args(argv)
     scenario, binding, expected = reduction(
@@ -127,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
         arguments.elements,
         world=single_world(arguments.node_mac, arguments.manager_mac),
         # Each run is a job of its own, so a node never takes it for one it has seen.
-        key=OperationKey(time.time_ns(), 1, 0, 1, 0),
+        key=OperationKey(job_id=time.time_ns(), group_id=1, operation_id=1),
     )
     started = time.monotonic()
     with RawEthernetTransport({0: arguments.interface}, timeout_s=arguments.timeout) as transport:

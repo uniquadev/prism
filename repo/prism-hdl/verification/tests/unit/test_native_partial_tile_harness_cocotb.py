@@ -7,12 +7,19 @@ from typing import Any
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge, Timer
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey
 from prism_ccl.wire.data import DataPacket, NumberGroup, PacketClass, encode_data_frame
 
-KEY = OperationKey(0x0102030405060708, 0x1122, 0x3344, 0x5566, 0x778899AA)
-SOURCE = bytes.fromhex("66778899aabb")
-DESTINATION = bytes.fromhex("001122334455")
+KEY = OperationKey(
+    job_id=0x0102030405060708,
+    group_id=0x1122,
+    operation_id=0x5566,
+    group_generation=0x3344,
+    operation_generation=0x778899AA,
+)
+SOURCE = MacAddress("66:77:88:99:aa:bb")
+DESTINATION = MacAddress("00:11:22:33:44:55")
 VALUES = {
     ConcreteFormat.INT8: (0x7F, 1),
     ConcreteFormat.FP16: (0x3C00, 2),
@@ -33,14 +40,14 @@ async def exercise(dut: Any, *, stall_period: int = 0) -> None:
     expected = tuple(
         encode_data_frame(
             DataPacket(
-                PacketClass.DATA,
-                KEY,
-                10,
-                11,
-                12,
-                17 + frame_index,
-                frame_index * elements_per_frame,
-                (NumberGroup(wire_format, (value,) * elements_per_frame),),
+                packet_class=PacketClass.DATA,
+                operation=KEY,
+                source_endpoint=10,
+                destination_endpoint=11,
+                stream_id=12,
+                packet_id=17 + frame_index,
+                first_element=frame_index * elements_per_frame,
+                groups=(NumberGroup(wire_format, (value,) * elements_per_frame),),
                 last=frame_index == 11,
             ),
             destination_mac=DESTINATION,
@@ -180,14 +187,14 @@ async def native_tail_masks_unused_bytes_and_pads_group(dut: Any) -> None:
     total_elements = values_per_tile + 1
     expected = encode_data_frame(
         DataPacket(
-            PacketClass.DATA,
-            KEY,
-            10,
-            11,
-            12,
-            17,
-            0,
-            (NumberGroup(wire_format, (value,) * total_elements),),
+            packet_class=PacketClass.DATA,
+            operation=KEY,
+            source_endpoint=10,
+            destination_endpoint=11,
+            stream_id=12,
+            packet_id=17,
+            first_element=0,
+            groups=(NumberGroup(wire_format, (value,) * total_elements),),
             last=True,
         ),
         destination_mac=DESTINATION,

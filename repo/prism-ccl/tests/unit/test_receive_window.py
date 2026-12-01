@@ -5,25 +5,26 @@ from dataclasses import replace
 import pytest
 
 from prism_ccl.application.window import Admission, ReceiveWindow
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, OperationKey
 from prism_ccl.wire.data import DataPacket, NumberGroup, PacketClass, encode_data_frame
 
-KEY = OperationKey(1, 2, 3, 4, 5)
-DST = bytes.fromhex("001122334455")
-SRC = bytes.fromhex("66778899aabb")
+KEY = OperationKey(job_id=1, group_id=2, operation_id=4, group_generation=3, operation_generation=5)
+DST = MacAddress("00:11:22:33:44:55")
+SRC = MacAddress("66:77:88:99:aa:bb")
 
 
 def _frame(packet_id: int, first: int, values: tuple[int, ...], *, last: bool = False) -> bytes:
     packet = DataPacket(
-        PacketClass.DATA,
-        KEY,
-        1,
-        2,
-        3,
-        packet_id,
-        first,
-        (NumberGroup(ConcreteFormat.INT8, values),),
-        last,
+        packet_class=PacketClass.DATA,
+        operation=KEY,
+        source_endpoint=1,
+        destination_endpoint=2,
+        stream_id=3,
+        packet_id=packet_id,
+        first_element=first,
+        groups=(NumberGroup(ConcreteFormat.INT8, values),),
+        last=last,
     )
     return encode_data_frame(
         packet, destination_mac=DST, source_mac=SRC, mtu=1500, kulisch_bits=279
@@ -109,14 +110,14 @@ def test_last_generation_and_malformed_state_are_rejected() -> None:
     with pytest.raises(ValueError, match="LAST"):
         window.accept(_frame(0, 0, (1, 2), last=True))
     stale = DataPacket(
-        PacketClass.DATA,
-        replace(KEY, operation_generation=4),
-        1,
-        2,
-        3,
-        0,
-        0,
-        (NumberGroup(ConcreteFormat.INT8, (1, 2)),),
+        packet_class=PacketClass.DATA,
+        operation=replace(KEY, operation_generation=4),
+        source_endpoint=1,
+        destination_endpoint=2,
+        stream_id=3,
+        packet_id=0,
+        first_element=0,
+        groups=(NumberGroup(ConcreteFormat.INT8, (1, 2)),),
     )
     with pytest.raises(ValueError, match="identity"):
         window.accept(

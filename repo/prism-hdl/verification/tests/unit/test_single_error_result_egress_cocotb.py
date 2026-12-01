@@ -7,6 +7,7 @@ from typing import Any
 import cocotb
 from cocotb.clock import Clock
 from cocotb.triggers import FallingEdge, ReadOnly, RisingEdge
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import OperationKey
 from prism_ccl.wire.data import PacketClass, decode_data_frame
 
@@ -14,9 +15,9 @@ from prism_ccl.wire.data import PacketClass, decode_data_frame
 @cocotb.test()
 async def error_results_are_single_beat_and_stable_under_backpressure(dut: Any) -> None:
     cocotb.start_soon(Clock(dut.clk, 4, unit="ns").start())
-    node_mac = bytes.fromhex("020000000003")
-    peer_macs = (bytes.fromhex("020000000001"), bytes.fromhex("020000000002"))
-    key = OperationKey(1, 1, 0, 1, 1)
+    node_mac = MacAddress.local(3)
+    peer_macs = (MacAddress.local(1), MacAddress.local(2))
+    key = OperationKey(job_id=1, group_id=1, operation_id=1, operation_generation=1)
     dut.rst_n.value = 0
     dut.s_start_valid.value = 0
     dut.s_clear.value = 0

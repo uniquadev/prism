@@ -14,7 +14,7 @@ from .model import (
 from .numbers import required_kulisch_bits
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, kw_only=True)
 class CapabilityRecord:
     input_format: ConcreteFormat
     accumulator: AccumulatorPolicy
@@ -101,32 +101,32 @@ def software_capabilities() -> CapabilityCatalog:
             ):
                 records.append(
                     CapabilityRecord(
-                        input_format,
-                        accumulator,
-                        partial,
-                        output_format,
-                        1 << 20,
-                        (1 << 32) - 1,
-                        4096,
-                        (576, 1500, 9000),
-                        32,
-                        65536,
+                        input_format=input_format,
+                        accumulator=accumulator,
+                        partial_wire=partial,
+                        output_format=output_format,
+                        maximum_original_terms=1 << 20,
+                        maximum_vector_elements=(1 << 32) - 1,
+                        maximum_kulisch_bits=4096,
+                        mtus=(576, 1500, 9000),
+                        maximum_window_intervals=32,
+                        maximum_window_bytes=65536,
                     )
                 )
     for partial in (PartialWirePolicy.FP32, PartialWirePolicy.AUTO):
         for output_format in ResultWirePolicy:
             records.append(
                 CapabilityRecord(
-                    ConcreteFormat.FP32,
-                    AccumulatorPolicy.FP32_ARRIVAL,
-                    partial,
-                    output_format,
-                    1 << 20,
-                    (1 << 32) - 1,
-                    4096,
-                    (576, 1500, 9000),
-                    32,
-                    65536,
+                    input_format=ConcreteFormat.FP32,
+                    accumulator=AccumulatorPolicy.FP32_ARRIVAL,
+                    partial_wire=partial,
+                    output_format=output_format,
+                    maximum_original_terms=1 << 20,
+                    maximum_vector_elements=(1 << 32) - 1,
+                    maximum_kulisch_bits=4096,
+                    mtus=(576, 1500, 9000),
+                    maximum_window_intervals=32,
+                    maximum_window_bytes=65536,
                 )
             )
     return CapabilityCatalog(tuple(records))
@@ -142,18 +142,18 @@ def single_rtl_capabilities() -> CapabilityCatalog:
     )
     exact_records = tuple(
         CapabilityRecord(
-            input_format,
-            accumulator,
-            partial,
-            output_format,
-            16,
-            4096,
-            4096,
-            (576, 1500),
-            16,
-            65536,
-            2,
-            None,
+            input_format=input_format,
+            accumulator=accumulator,
+            partial_wire=partial,
+            output_format=output_format,
+            maximum_original_terms=16,
+            maximum_vector_elements=4096,
+            maximum_kulisch_bits=4096,
+            mtus=(576, 1500),
+            maximum_window_intervals=16,
+            maximum_window_bytes=65536,
+            maximum_replay_frames_per_binding=2,
+            fixed_kulisch_bits=None,
         )
         for accumulator, partial in (
             (AccumulatorPolicy.KULISCH_FIXED, PartialWirePolicy.AUTO),
@@ -174,17 +174,17 @@ def single_rtl_capabilities() -> CapabilityCatalog:
             *exact_records,
             *(
                 CapabilityRecord(
-                    ConcreteFormat.FP32,
-                    AccumulatorPolicy.FP32_ARRIVAL,
-                    PartialWirePolicy.FP32,
-                    output,
-                    16,
-                    4096,
-                    320,
-                    (576, 1500),
-                    16,
-                    65536,
-                    2,
+                    input_format=ConcreteFormat.FP32,
+                    accumulator=AccumulatorPolicy.FP32_ARRIVAL,
+                    partial_wire=PartialWirePolicy.FP32,
+                    output_format=output,
+                    maximum_original_terms=16,
+                    maximum_vector_elements=4096,
+                    maximum_kulisch_bits=320,
+                    mtus=(576, 1500),
+                    maximum_window_intervals=16,
+                    maximum_window_bytes=65536,
+                    maximum_replay_frames_per_binding=2,
                 )
                 for output in (ResultWirePolicy.FP32, ResultWirePolicy.AUTO)
             ),

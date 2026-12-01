@@ -5,6 +5,7 @@ from __future__ import annotations
 import struct
 
 from prism_ccl.application.software import FaultPlan
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import AccumulatorPolicy, ConcreteFormat, PartialWirePolicy, TypedVector
 from prism_ccl.domain.topology import CollectiveTree, LogicalEdge, LogicalNode
 from prism_ccl.wire.data import PacketClass
@@ -16,8 +17,8 @@ INPUTS = {"r0": 0x3F800000, "r1": 0x33800000, "r2": 0xBF800000}
 def _run(seed: int, policy: AccumulatorPolicy) -> tuple[int, tuple[str, ...]]:
     world = PrismWorld(manager="am")
     for index, name in enumerate(("am", "r0", "r1", "r2")):
-        world.add_node(name, bytes([2, 0, 0, 0, 0, index]))
-    world.add_prism("s", bytes([2, 0, 0, 0, 0, 4]))
+        world.add_node(name, MacAddress.local(index))
+    world.add_prism("s", MacAddress.local(4))
     world.connect("am", 1, "s", 1)
     for index, rank in enumerate(("r0", "r1", "r2")):
         world.connect(rank, 1, "s", index + 2)
@@ -25,7 +26,14 @@ def _run(seed: int, policy: AccumulatorPolicy) -> tuple[int, tuple[str, ...]]:
         "s",
         (*tuple(LogicalNode(name, index) for index, name in enumerate(INPUTS)), LogicalNode("s")),
         tuple(
-            LogicalEdge(name, "s", 1, index + 10, (name, "s")) for index, name in enumerate(INPUTS)
+            LogicalEdge(
+                child=name,
+                parent="s",
+                child_endpoint=1,
+                parent_endpoint=index + 10,
+                physical_path=(name, "s"),
+            )
+            for index, name in enumerate(INPUTS)
         ),
     )
     world.register_allreduce(

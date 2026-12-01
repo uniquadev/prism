@@ -109,11 +109,9 @@ async def disabled_fp32_policy_is_rejected_at_stage(dut: Any) -> None:
     await ports.start(binding.node_mac)
     try:
         request = ControlPacket(
-            scenario.config.key,
-            10,
-            0xFFFE,
-            0xFFFE,
-            ControlCommand.STAGE,
+            operation=scenario.config.key,
+            command=ControlCommand.STAGE,
+            transaction_id=10,
             body=binding.context.pack(),
         )
         await ports.send(

@@ -20,6 +20,7 @@ from prism_ccl.application.single import (
 )
 from prism_ccl.application.software import Scenario
 from prism_ccl.domain.capabilities import single_rtl_capabilities
+from prism_ccl.domain.ethernet import MacAddress
 from prism_ccl.domain.model import ConcreteFormat, ResultWirePolicy
 from prism_ccl.domain.numbers import ExactValue, decode_kulisch, decode_native
 from prism_ccl.domain.topology import PhysicalNetwork
@@ -38,6 +39,9 @@ from prism_ccl.wire.data import (
 )
 
 from .capture import ObservedCapture
+
+# The manager of the scenarios this world binds to RTL.
+MANAGER_MAC = MacAddress.local(0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -344,7 +348,7 @@ class CocotbSingleBackend:
         dut: Any,
         *,
         prism_name: str,
-        manager_mac: bytes = bytes.fromhex("020000000000"),
+        manager_mac: MacAddress = MANAGER_MAC,
         timeout_cycles: int = 6000,
         output_stall_period: int = 0,
         start_clock: bool = True,
@@ -642,7 +646,12 @@ class CocotbSingleBackend:
         transaction: int,
         body: bytes = b"",
     ) -> None:
-        packet = ControlPacket(scenario.config.key, transaction, 0xFFFE, 0xFFFE, command, body=body)
+        packet = ControlPacket(
+            operation=scenario.config.key,
+            command=command,
+            transaction_id=transaction,
+            body=body,
+        )
         await ports.send(
             0,
             encode_control_frame(

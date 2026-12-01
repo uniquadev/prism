@@ -28,7 +28,13 @@ def _config(
     mtu: int = 1500,
 ) -> OperationConfig:
     return OperationConfig(
-        OperationKey(1, 2, 3, 4, 5),
+        OperationKey(
+            job_id=1,
+            group_id=2,
+            operation_id=4,
+            group_generation=3,
+            operation_generation=5,
+        ),
         CollectiveKind.ALLREDUCE,
         (0, 1, 2),
         9,
@@ -45,7 +51,14 @@ def _config(
 def test_every_advertised_tuple_and_mtu_round_trips_through_capability_pages() -> None:
     catalog = software_capabilities()
     assert len(catalog.records) == 60
-    capacity = PrismCapacity(8, 16, 32, 65536, True, True)
+    capacity = PrismCapacity(
+        max_children=8,
+        max_endpoints=16,
+        window_intervals=32,
+        window_bytes=65536,
+        shared_port_demux=True,
+        multi_node_roles=True,
+    )
     for mtu in (576, 1500, 9000):
         pages = encode_capability_pages(catalog, capacity, mtu=mtu)
         recovered = tuple(
@@ -63,7 +76,14 @@ def test_every_advertised_tuple_and_mtu_round_trips_through_capability_pages() -
 
 @pytest.mark.parametrize("depth", (0, 33))
 def test_invalid_replay_depth_is_not_an_advertised_capability(depth: int) -> None:
-    capacity = PrismCapacity(8, 16, 32, 65536, True, True)
+    capacity = PrismCapacity(
+        max_children=8,
+        max_endpoints=16,
+        window_intervals=32,
+        window_bytes=65536,
+        shared_port_demux=True,
+        multi_node_roles=True,
+    )
     page = bytearray(encode_capability_pages(software_capabilities(), capacity, mtu=576)[0])
     page[22:24] = depth.to_bytes(2, "big")
     with pytest.raises(ValueError, match="replay depth"):

@@ -140,14 +140,14 @@ def rank_chunk(
     rank: int, first: int, values: tuple[int, ...], packet_id: int, *, last: bool
 ) -> bytes:
     packet = DataPacket(
-        PacketClass.DATA,
-        KEY,
-        1,
-        10 + rank,
-        10 + rank,
-        packet_id,
-        first,
-        (NumberGroup(ConcreteFormat.FP32, values),),
+        packet_class=PacketClass.DATA,
+        operation=KEY,
+        source_endpoint=1,
+        destination_endpoint=10 + rank,
+        stream_id=10 + rank,
+        packet_id=packet_id,
+        first_element=first,
+        groups=(NumberGroup(ConcreteFormat.FP32, values),),
         last=last,
     )
     return encode_data_frame(

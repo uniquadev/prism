@@ -35,14 +35,14 @@ async def full_mtu_int8_group_is_not_capped_by_ethernet_header(dut: Any) -> None
     assert len(frames[0]) == 1512
     expected = encode_data_frame(
         DataPacket(
-            PacketClass.DATA,
-            OPERATION,
-            1,
-            2,
-            3,
-            90,
-            0,
-            (NumberGroup(ConcreteFormat.INT8, (7,) * total),),
+            packet_class=PacketClass.DATA,
+            operation=OPERATION,
+            source_endpoint=1,
+            destination_endpoint=2,
+            stream_id=3,
+            packet_id=90,
+            first_element=0,
+            groups=(NumberGroup(ConcreteFormat.INT8, (7,) * total),),
             last=True,
         ),
         destination_mac=DESTINATION,
