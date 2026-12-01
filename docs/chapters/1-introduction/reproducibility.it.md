@@ -120,10 +120,10 @@ si ottiene normalizzando la somma esatta e arrotondandola una sola volta.
 
 ![1 e 2⁻²⁴ come interi 2¹⁴⁹ e 2¹²⁵ nello stesso registro Kulisch FP32.](../../assets/images/architecture/kulisch-register-it.svg){ loading=lazy }
 
-<figcaption>Per FP32, \(q=2^{-149}\): 1 diventa \(2^{149}\) e
-\(\varepsilon=2^{-24}\) diventa \(2^{125}\), in posizioni diverse del campo di
-278 bit. La somma tra interi dà \(\varepsilon\) in qualunque ordine. I bit di
-riporto, \(\lceil\log_2 R\rceil\), non sono disegnati.</figcaption>
+<figcaption>Per FP32, <span class="arithmatex">\(q=2^{-149}\)</span>: 1 diventa <span class="arithmatex">\(2^{149}\)</span> e
+<span class="arithmatex">\(\varepsilon=2^{-24}\)</span> diventa <span class="arithmatex">\(2^{125}\)</span>, in posizioni diverse del campo di
+278 bit. La somma tra interi dà <span class="arithmatex">\(\varepsilon\)</span> in qualunque ordine. I bit di
+riporto, <span class="arithmatex">\(\lceil\log_2 R\rceil\)</span>, non sono disegnati.</figcaption>
 </figure>
 
 Si ottiene così una separazione netta tra timing di rete e semantica aritmetica:

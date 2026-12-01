@@ -92,10 +92,10 @@ A Kulisch-style scalar-sum accumulator chooses this smallest unit as its fixed-p
 
 ![1 and 2⁻²⁴ as the integers 2¹⁴⁹ and 2¹²⁵ in the same FP32 Kulisch register.](../../assets/images/architecture/kulisch-register-en.svg){ loading=lazy }
 
-<figcaption>For FP32, \(q=2^{-149}\): 1 becomes \(2^{149}\) and
-\(\varepsilon=2^{-24}\) becomes \(2^{125}\), at different positions of the
-278-bit value field. Integer addition gives \(\varepsilon\) in any order. The
-\(\lceil\log_2 R\rceil\) carry bits are not drawn.</figcaption>
+<figcaption>For FP32, <span class="arithmatex">\(q=2^{-149}\)</span>: 1 becomes <span class="arithmatex">\(2^{149}\)</span> and
+<span class="arithmatex">\(\varepsilon=2^{-24}\)</span> becomes <span class="arithmatex">\(2^{125}\)</span>, at different positions of the
+278-bit value field. Integer addition gives <span class="arithmatex">\(\varepsilon\)</span> in any order. The
+<span class="arithmatex">\(\lceil\log_2 R\rceil\)</span> carry bits are not drawn.</figcaption>
 </figure>
 
 This gives a clean separation between network timing and arithmetic semantics:
