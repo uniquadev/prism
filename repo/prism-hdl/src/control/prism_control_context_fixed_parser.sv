@@ -92,30 +92,30 @@ module prism_control_context_fixed_parser #(
   assign s_ready = state == IDLE;
   assign m_read_address = 16'(48 + byte_index);
   assign m_valid = state == REPORT;
-  assign role = byte_at(0);
-  assign m_child_count = byte_at(1);
-  assign m_result_count = byte_at(2);
-  assign flags = byte_at(3);
-  assign parent_endpoint = be16(4);
-  assign m_original_terms = be32(6);
-  assign m_window_intervals = be16(10);
-  assign m_window_bytes = be32(12);
-  assign m_element_count = be32(16);
-  assign m_kulisch_bits = be16(20);
-  assign m_mtu = be16(22);
-  assign m_accumulator = byte_at(24);
-  assign m_partial_wire = byte_at(25);
-  assign m_output_format = byte_at(26);
-  assign m_accepted_mask = byte_at(27);
-  assign m_collective_kind = byte_at(28);
-  assign reserved8 = byte_at(29);
-  assign reserved16 = be16(30);
-  assign context_manager_mac = {byte_at(32), byte_at(33), byte_at(34),
+  always_comb role = byte_at(0);
+  always_comb m_child_count = byte_at(1);
+  always_comb m_result_count = byte_at(2);
+  always_comb flags = byte_at(3);
+  always_comb parent_endpoint = be16(4);
+  always_comb m_original_terms = be32(6);
+  always_comb m_window_intervals = be16(10);
+  always_comb m_window_bytes = be32(12);
+  always_comb m_element_count = be32(16);
+  always_comb m_kulisch_bits = be16(20);
+  always_comb m_mtu = be16(22);
+  always_comb m_accumulator = byte_at(24);
+  always_comb m_partial_wire = byte_at(25);
+  always_comb m_output_format = byte_at(26);
+  always_comb m_accepted_mask = byte_at(27);
+  always_comb m_collective_kind = byte_at(28);
+  always_comb reserved8 = byte_at(29);
+  always_comb reserved16 = be16(30);
+  always_comb context_manager_mac = {byte_at(32), byte_at(33), byte_at(34),
       byte_at(35), byte_at(36), byte_at(37)};
-  assign context_manager_port = be16(38);
-  assign m_maximum_original_terms = be32(40);
-  assign m_rank_mask = byte_at(44);
-  assign extension_reserved = {byte_at(45), byte_at(46), byte_at(47)};
+  always_comb context_manager_port = be16(38);
+  always_comb m_maximum_original_terms = be32(40);
+  always_comb m_rank_mask = byte_at(44);
+  always_comb extension_reserved = {byte_at(45), byte_at(46), byte_at(47)};
 
   always_comb begin
     required_width = 278 + prism_pkg::prism_ceil_log2_terms(m_maximum_original_terms);

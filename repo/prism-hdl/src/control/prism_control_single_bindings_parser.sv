@@ -89,17 +89,17 @@ module prism_control_single_bindings_parser #(
   assign s_ready = state == IDLE;
   assign m_read_address = cursor;
   assign m_valid = state == REPORT;
-  assign binding_local = bbe16(0);
-  assign binding_peer = bbe16(2);
-  assign binding_port = bbe16(4);
-  assign binding_kind = bbyte(6);
-  assign binding_flags = bbyte(7);
-  assign binding_mac = {bbyte(8), bbyte(9), bbyte(10),
+  always_comb binding_local = bbe16(0);
+  always_comb binding_peer = bbe16(2);
+  always_comb binding_port = bbe16(4);
+  always_comb binding_kind = bbyte(6);
+  always_comb binding_flags = bbyte(7);
+  always_comb binding_mac = {bbyte(8), bbyte(9), bbyte(10),
       bbyte(11), bbyte(12), bbyte(13)};
-  assign binding_rank = bbe16(14);
-  assign binding_terms = bbe32(16);
-  assign binding_mask = bbyte(20);
-  assign binding_reserved = {bbyte(21), bbyte(22), bbyte(23)};
+  always_comb binding_rank = bbe16(14);
+  always_comb binding_terms = bbe32(16);
+  always_comb binding_mask = bbyte(20);
+  always_comb binding_reserved = {bbyte(21), bbyte(22), bbyte(23)};
 
   always_comb begin
     expected_result = 1'b0;

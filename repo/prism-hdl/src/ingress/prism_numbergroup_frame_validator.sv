@@ -49,6 +49,7 @@ module prism_numbergroup_frame_validator #(
   localparam int unsigned MAX_FRAME_BYTES = PRISM_ETH_HEADER_BYTES + MAX_MTU;
   localparam int unsigned FRAME_BEATS = (MAX_FRAME_BYTES + KEEP_W - 1) / KEEP_W;
   localparam int unsigned BEAT_INDEX_W = prism_clog2_safe(FRAME_BEATS);
+  localparam int unsigned BYTE_W = $clog2(KEEP_W);
   localparam int unsigned HEADER_BYTES = PRISM_ETH_HEADER_BYTES
       + PRISM_CONTROL_WORD_BYTES + PRISM_DATA_HEADER_BYTES;
 
@@ -75,25 +76,59 @@ module prism_numbergroup_frame_validator #(
   logic [16:0] elements_seen;
   logic [15:0] group_count;
   logic [15:0] group_width;
-  logic [15:0] group_value_start;
-  logic [15:0] group_padding_start;
   logic [15:0] group_next_cursor;
+  logic [15:0] group_last_word;
   logic [1:0] group_padding_bytes;
-  logic [2:0] padding_index;
+  // A descriptor is read, decoded, multiplied, added and checked in turn. The
+  // first one is in the first beat of the frame: its steps run while the rest
+  // of the frame arrives, and wait at STEP_CHECK for the header to be accepted.
+  typedef enum logic [2:0] {
+    STEP_END, STEP_READ, STEP_DECODE, STEP_MULTIPLY, STEP_ADD, STEP_CHECK
+  } step_t;
+  step_t step;
+  logic [15:0] kulisch_width;
+  logic [4:0] group_format_bit;
+  logic group_malformed;
+  logic [31:0] group_value_bytes;
+  logic [31:0] group_end;
+  logic [17:0] elements_sum;
+  // Kulisch values are contiguous: their bytes are read in address order,
+  // one per cycle, and checked one cycle after the read.
+  logic [15:0] value_address;
   logic [15:0] element_index;
   logic [15:0] value_byte_index;
+  logic reading_values;
+  logic octet_valid, octet_first, octet_last, octet_ends_group;
+  logic [7:0] octet;
   logic [7:0] value_tag;
   logic integer_nonzero;
   logic [15:0] ethernet_padding_index;
+  logic [DATA_W-1:0] read_word;
   logic unused_parser_ready;
   logic unused_parser_valid;
 
-  function automatic logic [7:0] frame_byte(input logic [15:0] address);
-    if (int'(address) >= MAX_FRAME_BYTES) begin
-      return 8'h00;
-    end
-    return frame_words[int'(address) / KEEP_W][(int'(address) % KEEP_W)*8 +: 8];
-  endfunction
+  // The checks read the frame through this wire into a register. Vivado
+  // 2022.1 silently drops a read of the memory made by a function called in
+  // the clocked block (Synth 8-4767, "RAM read is not driven by RAM
+  // register"): the byte is then a constant zero in the netlist.
+  logic [15:0] check_address;
+  logic [DATA_W-1:0] check_word;
+  logic [31:0] descriptor;
+  always_comb begin
+    case (state)
+      KULISCH_VALUE: check_address = value_address;
+      GROUP_PADDING: check_address = group_last_word;
+      ETHERNET_PADDING: check_address = ethernet_padding_index;
+      default: check_address = cursor;
+    endcase
+  end
+  assign check_word = int'(check_address) < MAX_FRAME_BYTES
+      ? frame_words[check_address[BYTE_W +: BEAT_INDEX_W]] : '0;
+  // Descriptors and the last bytes of a group are aligned to four bytes.
+  always_ff @(posedge clk) begin
+    octet <= check_word[{check_address[BYTE_W-1:0], 3'b000} +: 8];
+    descriptor <= check_word[{check_address[BYTE_W-1:2], 5'b00000} +: 32];
+  end
 
   prism_numbergroup_header_parser #(
       .DATA_W(DATA_W),
@@ -121,8 +156,9 @@ module prism_numbergroup_frame_validator #(
   assign m_format_mask = formats_seen;
   assign m_accept = accepted;
   assign m_error_code = error_code;
+  assign read_word = frame_words[m_read_address[BYTE_W +: BEAT_INDEX_W]];
   assign m_read_data = (m_valid && m_accept && m_read_address < frame_bytes)
-      ? frame_byte(m_read_address) : 8'h00;
+      ? read_word[{m_read_address[BYTE_W-1:0], 3'b000} +: 8] : 8'h00;
   assign m_read_word_data = (m_valid && m_accept
       && int'(m_read_word_address) < FRAME_BEATS)
       ? frame_words[m_read_word_address[BEAT_INDEX_W-1:0]] : '0;
@@ -135,14 +171,8 @@ module prism_numbergroup_frame_validator #(
 
   always_ff @(posedge clk) begin : p_validator
     int unsigned received_bytes;
-    int unsigned width_bytes;
-    int unsigned value_bytes;
-    int unsigned pad_bytes;
-    int unsigned next_position;
     logic [15:0] descriptor_count;
-    logic [7:0] format_id;
-    logic [4:0] format_bit;
-    logic [7:0] value_octet;
+    logic [15:0] next_position;
     logic [7:0] unused_mask;
 
     if (!rst_n) begin
@@ -157,30 +187,90 @@ module prism_numbergroup_frame_validator #(
       formats_seen <= '0;
       error_code <= '0;
       body_end <= '0;
-      cursor <= '0;
+      cursor <= 16'(HEADER_BYTES);
       groups_seen <= '0;
       elements_seen <= '0;
       group_count <= '0;
       group_width <= '0;
-      group_value_start <= '0;
-      group_padding_start <= '0;
       group_next_cursor <= '0;
+      group_last_word <= '0;
       group_padding_bytes <= '0;
-      padding_index <= '0;
+      step <= STEP_END;
+      kulisch_width <= '0;
+      group_format_bit <= '0;
+      group_malformed <= 1'b0;
+      group_value_bytes <= '0;
+      group_end <= '0;
+      elements_sum <= '0;
+      value_address <= '0;
+      reading_values <= 1'b0;
+      octet_valid <= 1'b0;
+      octet_first <= 1'b0;
+      octet_last <= 1'b0;
+      octet_ends_group <= 1'b0;
       element_index <= '0;
       value_byte_index <= '0;
       value_tag <= '0;
       integer_nonzero <= 1'b0;
       ethernet_padding_index <= '0;
     end else begin
+      if (state == RX || state == CHECK_HEADER || state == GROUP_DESCRIPTOR) begin
+        case (step)
+          // The descriptor at the cursor is being read into its register.
+          STEP_READ: step <= STEP_DECODE;
+          STEP_DECODE: begin
+            descriptor_count = {descriptor[23:16], descriptor[31:24]};
+            group_count <= descriptor_count;
+            case (descriptor[7:0])
+              PRISM_FORMAT_INT8: begin
+                group_width <= 16'd1; group_format_bit <= 5'b00001;
+              end
+              PRISM_FORMAT_FP16: begin
+                group_width <= 16'd2; group_format_bit <= 5'b00010;
+              end
+              PRISM_FORMAT_BF16: begin
+                group_width <= 16'd2; group_format_bit <= 5'b00100;
+              end
+              PRISM_FORMAT_FP32: begin
+                group_width <= 16'd4; group_format_bit <= 5'b01000;
+              end
+              PRISM_FORMAT_KULISCH: begin
+                group_width <= kulisch_width; group_format_bit <= 5'b10000;
+              end
+              default: begin
+                group_width <= '0; group_format_bit <= '0;
+              end
+            endcase
+            group_malformed <= descriptor[15:8] != 0 || descriptor_count == 0
+                || !(descriptor[7:0] inside {PRISM_FORMAT_INT8, PRISM_FORMAT_FP16,
+                    PRISM_FORMAT_BF16, PRISM_FORMAT_FP32, PRISM_FORMAT_KULISCH});
+            step <= STEP_MULTIPLY;
+          end
+          STEP_MULTIPLY: begin
+            group_value_bytes <= 32'(group_count) * 32'(group_width);
+            elements_sum <= {1'b0, elements_seen} + {2'b0, group_count};
+            step <= STEP_ADD;
+          end
+          STEP_ADD: begin
+            group_end <= 32'(cursor) + 32'(PRISM_NUMBERGROUP_DESCRIPTOR_BYTES)
+                + group_value_bytes;
+            group_padding_bytes <= 2'b00 - group_value_bytes[1:0];
+            step <= STEP_CHECK;
+          end
+          default: ;
+        endcase
+      end
       case (state)
         RX: begin
           if (s_axis_tvalid) begin
             received_bytes = $countones(s_axis_tkeep);
             if (beat_index == 0) begin
+              elements_seen <= '0;
+              step <= STEP_READ;
               header_reg <= first_header;
               mtu_reg <= s_mtu;
               kulisch_bits_reg <= s_kulisch_bits;
+              kulisch_width <= 16'd1 + ((s_kulisch_bits + 16'd7) >> 3);
               formats_seen <= '0;
             end
             if (int'(beat_index) < FRAME_BEATS) begin
@@ -243,8 +333,8 @@ module prism_numbergroup_frame_validator #(
           end else begin
             body_end <= 16'(HEADER_BYTES + int'(header_reg.body_bytes));
             cursor <= 16'(HEADER_BYTES);
+            octet_valid <= 1'b0;
             groups_seen <= '0;
-            elements_seen <= '0;
             if ((header_reg.flags & PRISM_DATA_FLAG_ACCUMULATION_INEXACT) != 0) begin
               ethernet_padding_index <= 16'(HEADER_BYTES);
               state <= ETHERNET_PADDING;
@@ -255,128 +345,142 @@ module prism_numbergroup_frame_validator #(
         end
 
         GROUP_DESCRIPTOR: begin
-          if (groups_seen == {1'b0, header_reg.group_count}) begin
-            if (cursor != body_end || elements_seen != {1'b0, header_reg.element_count}) begin
-              error_code <= 3'd4;
-              accepted <= 1'b0;
-              state <= REPORT;
-            end else begin
-              ethernet_padding_index <= body_end;
-              state <= ETHERNET_PADDING;
-            end
-          end else if (int'(cursor) + PRISM_NUMBERGROUP_DESCRIPTOR_BYTES > int'(body_end)) begin
-            error_code <= 3'd4;
-            accepted <= 1'b0;
-            state <= REPORT;
-          end else begin
-            format_id = frame_byte(cursor);
-            descriptor_count = {frame_byte(cursor + 16'd2), frame_byte(cursor + 16'd3)};
-            case (format_id)
-              PRISM_FORMAT_INT8: begin width_bytes = 1; format_bit = 5'b00001; end
-              PRISM_FORMAT_FP16: begin width_bytes = 2; format_bit = 5'b00010; end
-              PRISM_FORMAT_BF16: begin width_bytes = 2; format_bit = 5'b00100; end
-              PRISM_FORMAT_FP32: begin width_bytes = 4; format_bit = 5'b01000; end
-              PRISM_FORMAT_KULISCH: begin
-                width_bytes = 1 + (int'(kulisch_bits_reg) + 7) / 8;
-                format_bit = 5'b10000;
-              end
-              default: begin width_bytes = 0; format_bit = '0; end
-            endcase
-            value_bytes = int'(descriptor_count) * width_bytes;
-            pad_bytes = (4 - (value_bytes % 4)) % 4;
-            next_position = int'(cursor) + PRISM_NUMBERGROUP_DESCRIPTOR_BYTES
-                + value_bytes + pad_bytes;
-            if (frame_byte(cursor + 16'd1) != 0 || descriptor_count == 0
-                || width_bytes == 0 || next_position > int'(body_end)
-                || int'(elements_seen) + int'(descriptor_count)
-                    > int'(header_reg.element_count)) begin
-              error_code <= 3'd4;
-              accepted <= 1'b0;
-              state <= REPORT;
-            end else begin
-              formats_seen <= formats_seen | format_bit;
-              groups_seen <= groups_seen + 9'd1;
-              elements_seen <= elements_seen + {1'b0, descriptor_count};
-              group_count <= descriptor_count;
-              group_width <= 16'(width_bytes);
-              group_value_start <= cursor + 16'd4;
-              group_padding_start <= 16'(int'(cursor) + 4 + value_bytes);
-              group_next_cursor <= 16'(next_position);
-              group_padding_bytes <= 2'(pad_bytes);
-              padding_index <= '0;
-              element_index <= '0;
-              value_byte_index <= '0;
-              integer_nonzero <= 1'b0;
-              if (format_id == PRISM_FORMAT_KULISCH) begin
-                state <= KULISCH_VALUE;
+          case (step)
+            STEP_END: begin
+              if (groups_seen == {1'b0, header_reg.group_count}) begin
+                if (cursor != body_end
+                    || elements_seen != {1'b0, header_reg.element_count}) begin
+                  error_code <= 3'd4;
+                  accepted <= 1'b0;
+                  state <= REPORT;
+                end else begin
+                  ethernet_padding_index <= body_end;
+                  state <= ETHERNET_PADDING;
+                end
+              end else if (int'(cursor) + PRISM_NUMBERGROUP_DESCRIPTOR_BYTES
+                  > int'(body_end)) begin
+                error_code <= 3'd4;
+                accepted <= 1'b0;
+                state <= REPORT;
               end else begin
-                state <= GROUP_PADDING;
+                // The read of this cycle is already that of the descriptor.
+                step <= STEP_DECODE;
               end
             end
-          end
+            STEP_CHECK: begin
+              step <= STEP_END;
+              // The cursor is aligned, so the group ends at the next multiple of four.
+              next_position = {group_end[15:2], 2'b00}
+                  + (group_padding_bytes == 0 ? 16'd0 : 16'd4);
+              if (group_malformed
+                  || group_end + 32'(group_padding_bytes) > 32'(body_end)
+                  || elements_sum > {2'b0, header_reg.element_count}) begin
+                error_code <= 3'd4;
+                accepted <= 1'b0;
+                state <= REPORT;
+              end else begin
+                formats_seen <= formats_seen | group_format_bit;
+                groups_seen <= groups_seen + 9'd1;
+                elements_seen <= elements_sum[16:0];
+                group_next_cursor <= next_position;
+                group_last_word <= {group_end[15:2], 2'b00};
+                value_address <= cursor + 16'(PRISM_NUMBERGROUP_DESCRIPTOR_BYTES);
+                element_index <= '0;
+                value_byte_index <= '0;
+                integer_nonzero <= 1'b0;
+                octet_valid <= 1'b0;
+                if (group_format_bit[4]) begin
+                  reading_values <= 1'b1;
+                  state <= KULISCH_VALUE;
+                end else if (group_padding_bytes != 0) begin
+                  state <= GROUP_PADDING;
+                end else begin
+                  cursor <= next_position;
+                end
+              end
+            end
+            default: ;
+          endcase
         end
 
         KULISCH_VALUE: begin
-          value_octet = frame_byte(16'(int'(group_value_start)
-              + int'(element_index) * int'(group_width) + int'(value_byte_index)));
-          if (value_byte_index == 0) begin
-            value_tag <= value_octet;
-            integer_nonzero <= 1'b0;
-            if (value_octet > 8'd5) begin
-              error_code <= 3'd5;
-              accepted <= 1'b0;
-              state <= REPORT;
-            end else begin
-              value_byte_index <= 16'd1;
-            end
-          end else if (value_byte_index + 16'd1 == group_width) begin
-            unused_mask = 8'hFF << (kulisch_bits_reg % 8);
-            if ((value_tag == 0 && !(integer_nonzero || value_octet != 0))
-                || (value_tag != 0 && (integer_nonzero || value_octet != 0))
-                || (value_tag == 0 && (kulisch_bits_reg % 8) != 0
-                    && ((value_octet & unused_mask)
-                        != (value_octet[(kulisch_bits_reg-1) % 8]
-                            ? unused_mask : 8'h00)))) begin
-              error_code <= 3'd5;
-              accepted <= 1'b0;
-              state <= REPORT;
-            end else if (element_index + 16'd1 == group_count) begin
-              state <= GROUP_PADDING;
-            end else begin
-              element_index <= element_index + 16'd1;
+          octet_valid <= reading_values;
+          octet_first <= value_byte_index == 0;
+          octet_last <= value_byte_index + 16'd1 == group_width;
+          octet_ends_group <= element_index + 16'd1 == group_count;
+          if (reading_values) begin
+            value_address <= value_address + 16'd1;
+            if (value_byte_index + 16'd1 == group_width) begin
               value_byte_index <= '0;
-              integer_nonzero <= 1'b0;
+              element_index <= element_index + 16'd1;
+              if (element_index + 16'd1 == group_count) reading_values <= 1'b0;
+            end else begin
+              value_byte_index <= value_byte_index + 16'd1;
             end
-          end else begin
-            integer_nonzero <= integer_nonzero || value_octet != 0;
-            value_byte_index <= value_byte_index + 16'd1;
+          end
+          if (octet_valid) begin
+            unused_mask = 8'hFF << kulisch_bits_reg[2:0];
+            if (octet_first) begin
+              value_tag <= octet;
+              integer_nonzero <= 1'b0;
+              if (octet > 8'd5) begin
+                error_code <= 3'd5;
+                accepted <= 1'b0;
+                state <= REPORT;
+              end
+            end else if (octet_last) begin
+              if ((value_tag == 0 && !(integer_nonzero || octet != 0))
+                  || (value_tag != 0 && (integer_nonzero || octet != 0))
+                  || (value_tag == 0 && kulisch_bits_reg[2:0] != 0
+                      && ((octet & unused_mask)
+                          != (octet[kulisch_bits_reg[2:0] - 3'd1]
+                              ? unused_mask : 8'h00)))) begin
+                error_code <= 3'd5;
+                accepted <= 1'b0;
+                state <= REPORT;
+              end else if (octet_ends_group) begin
+                state <= GROUP_PADDING;
+              end
+            end else begin
+              integer_nonzero <= integer_nonzero || octet != 0;
+            end
           end
         end
 
+        // The last word of the group is read, then its padding is checked.
         GROUP_PADDING: begin
-          if (padding_index == {1'b0, group_padding_bytes}) begin
+          if (group_padding_bytes == 0) begin
             cursor <= group_next_cursor;
             state <= GROUP_DESCRIPTOR;
-          end else if (frame_byte(group_padding_start + 16'(padding_index)) != 0) begin
-            error_code <= 3'd4;
-            accepted <= 1'b0;
-            state <= REPORT;
+          end else if (step == STEP_END) begin
+            step <= STEP_READ;
           end else begin
-            padding_index <= padding_index + 3'd1;
+            step <= STEP_END;
+            if (descriptor[31:24] != 0
+                || (group_padding_bytes >= 2'd2 && descriptor[23:16] != 0)
+                || (group_padding_bytes == 2'd3 && descriptor[15:8] != 0)) begin
+              error_code <= 3'd4;
+              accepted <= 1'b0;
+              state <= REPORT;
+            end else begin
+              cursor <= group_next_cursor;
+              state <= GROUP_DESCRIPTOR;
+            end
           end
         end
 
         ETHERNET_PADDING: begin
-          if (ethernet_padding_index == frame_bytes) begin
-            accepted <= 1'b1;
-            error_code <= '0;
-            state <= REPORT;
-          end else if (frame_byte(ethernet_padding_index) != 0) begin
+          octet_valid <= ethernet_padding_index != frame_bytes;
+          if (ethernet_padding_index != frame_bytes)
+            ethernet_padding_index <= ethernet_padding_index + 16'd1;
+          if (octet_valid && octet != 0) begin
             accepted <= 1'b0;
             error_code <= 3'd3;
             state <= REPORT;
-          end else begin
-            ethernet_padding_index <= ethernet_padding_index + 16'd1;
+          end else if (ethernet_padding_index == frame_bytes && !octet_valid) begin
+            accepted <= 1'b1;
+            error_code <= '0;
+            state <= REPORT;
           end
         end
 
@@ -388,6 +492,10 @@ module prism_numbergroup_frame_validator #(
             receive_error <= 1'b0;
             accepted <= 1'b0;
             error_code <= '0;
+            step <= STEP_END;
+            cursor <= 16'(HEADER_BYTES);
+            reading_values <= 1'b0;
+            octet_valid <= 1'b0;
           end
         end
         default: state <= RX;

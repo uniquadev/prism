@@ -45,6 +45,8 @@ module prism_control_frame_validator #(
   localparam int unsigned HEADER_BYTES = PRISM_ETH_HEADER_BYTES
       + PRISM_CONTROL_WORD_BYTES + PRISM_CONTROL_HEADER_BYTES;
 
+  localparam int unsigned BYTE_W = $clog2(KEEP_W);
+
   typedef enum logic [1:0] {RX, CHECK, PADDING, REPORT} state_t;
   state_t state;
   logic [DATA_W-1:0] frame_words [0:FRAME_BEATS-1];
@@ -54,10 +56,15 @@ module prism_control_frame_validator #(
   prism_control_frame_header_t first_header, header_reg;
   logic unused_parser_ready, unused_parser_valid;
 
-  function automatic logic [7:0] frame_byte(input logic [15:0] address);
-    if (int'(address) >= MAX_FRAME_BYTES) return 8'h00;
-    return frame_words[int'(address) / KEEP_W][(int'(address) % KEEP_W)*8 +: 8];
-  endfunction
+  // The checks read the frame through this wire, one byte per cycle. Vivado
+  // 2022.1 silently drops a read of the memory made by a function called in
+  // the clocked block (Synth 8-4767, "RAM read is not driven by RAM
+  // register"): the byte is then a constant zero in the netlist.
+  logic [DATA_W-1:0] check_word, read_word;
+  logic [7:0] check_byte;
+  assign check_word = int'(padding_cursor) < MAX_FRAME_BYTES
+      ? frame_words[padding_cursor[BYTE_W +: BEAT_W]] : '0;
+  assign check_byte = check_word[{padding_cursor[BYTE_W-1:0], 3'b000} +: 8];
 
   prism_control_header_parser #(
       .DATA_W(DATA_W), .PORT_INDEX(PORT_INDEX)
@@ -79,8 +86,9 @@ module prism_control_frame_validator #(
   assign m_accept = accepted;
   assign m_error_code = error_code;
   assign m_valid = state == REPORT;
+  assign read_word = frame_words[m_read_address[BYTE_W +: BEAT_W]];
   assign m_read_data = m_valid && m_accept && m_read_address < frame_bytes
-      ? frame_byte(m_read_address) : 8'h00;
+      ? read_word[{m_read_address[BYTE_W-1:0], 3'b000} +: 8] : 8'h00;
 
   always_ff @(posedge clk) begin : p_validator
     int unsigned received_bytes;
@@ -159,7 +167,7 @@ module prism_control_frame_validator #(
             accepted <= 1'b1;
             error_code <= '0;
             state <= REPORT;
-          end else if (frame_byte(padding_cursor) != 0) begin
+          end else if (check_byte != 0) begin
             accepted <= 1'b0;
             error_code <= 3'd4;
             state <= REPORT;
