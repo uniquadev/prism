@@ -1,10 +1,11 @@
 ---
-title: PRISM
+title: Exact in-network reductions on FPGA
+description: "PRISM is an open-source FPGA prototype that computes collective reductions in the network with exact Kulisch accumulation, on the AMD Alveo U280 at 100 GbE."
 ---
 
 # ![PRISM](assets/images/prism_logo.png){ .prism-logo .off-glb width="260" height="58" } {#prism .prism-title}
 
-PRISM (**Precision-aware Reduction In-Switch Module**) is an open-source RTL research prototype for “in-network collective” (INC) operations on FPGA-based packet-processing datapaths. The project studies how reduction-oriented collective operations, such as `REDUCE_SUM`[^mpi-reduce] aggregation, can be partially offloaded from the host accelerator (CPU/GPU) communication stack into the network data plane itself with concern to reproducibility. In this sense, PRISM is inspired by the same broad direction as Mellanox/NVIDIA SHARP[^sharp], which demonstrated that collective reduction processing can be moved into network switching hardware to reduce communication overhead and improve collective latency.
+PRISM (**Precision-aware Reduction In-Switch Module**) is an open-source RTL research prototype for “in-network collective” (INC) operations on FPGA-based packet-processing datapaths. The project studies how reduction-oriented collective operations, such as `REDUCE_SUM`[^mpi-reduce] aggregation, can be partially offloaded from the host accelerator (CPU/GPU) communication stack into the network data plane itself. In this sense, PRISM is inspired by the same broad direction as Mellanox/NVIDIA SHARP[^sharp], which demonstrated that collective reduction processing can be moved into network switching hardware to reduce communication overhead and improve collective latency. Reproducibility is a main concern of the project: a reduction computed in the network must return the same bits regardless of the order in which the contributions arrive.
 
 !!! abstract "Objective"
 

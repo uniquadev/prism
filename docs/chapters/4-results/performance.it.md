@@ -1,11 +1,16 @@
+---
+description: "Throughput e latenza di PRISM in simulazione RTL e le stesse riduzioni misurate su una Alveo U280 reale a 100 GbE."
+---
+
 # 4.1 Prestazioni
 
 Il datapath SINGLE è valutato in simulazione RTL con periodo di 4 ns.
 Throughput e tempo di risposta AllReduce usano due rank su porte separate;
 la latenza dell'ultimo contributo usa otto rank su una porta full-duplex. Le
 prime quattro sezioni usano il core a due porte con entrambi i percorsi
-aritmetici; l'[ultima sezione](#velocita-di-linea-del-profilo-u280) ripete le
-misure di velocità sul profilo U280 rilasciato, a una porta.
+aritmetici. La [quinta](#velocita-di-linea-del-profilo-u280) ripete le misure
+di velocità sul profilo U280 a una porta, e l'[ultima](#sulla-scheda-u280)
+esegue il suo bitstream sulla scheda.
 
 ## Throughput DATA
 
@@ -113,6 +118,48 @@ payload numerico; la barra AUTO sparsa conta i byte dei frame AXI del peggiore d
 otto tile.</figcaption>
 </figure>
 
+## Sulla scheda U280
+
+Le stesse riduzioni sono state eseguite sul top della scheda simulato e su una
+Alveo U280 reale di CloudLab, con il bitstream stabile a 250 MHz. Due rank da
+4096 elementi ciascuno vengono ridotti per otto coppie di formati; un solo host
+fa da entrambi i rank e raggiunge la scheda attraverso la porta 100G dello
+switch del cluster. La simulazione pilota le porte MAC di `prism_u280_top` al
+ritmo di un MAC a 100G; la scheda esegue ogni riduzione dieci volte, cinque con
+il clock dell'host e cinque con quello della scheda di rete dell'host. Lo
+stesso codice verifica e misura entrambe.
+
+- **Risultati.** Tutte le 8 riduzioni simulate e **tutte le 80 sulla scheda
+  sono corrette**.
+- **Velocità dei RESULT.** Al MAC simulato ogni raffica esce a velocità di
+  linea. Sulla scheda le mediane sono **87–95 Gbit/s**, misurate con il clock
+  hardware della ConnectX-5 dell'host. L'uscita Kulisch, 128 frame per
+  riduzione, non scende mai sotto 93 Gbit/s. Le raffiche con uscita nativa o
+  AUTO a volte si fermano una volta a metà, per uno o pochi microsecondi, e
+  portano singole esecuzioni a 24–60 Gbit/s; la simulazione non mostra la
+  pausa, e la sua causa è ancora aperta.
+- **Latenza.** Dall'ultimo frame DATA al primo frame RESULT la scheda simulata
+  impiega **0,7–0,8 µs** con uscita Kulisch o AUTO e **1,7 µs** con un
+  formato nativo. Visto dall'host, lo stesso intervallo
+  vale 11–17 µs: un frame CONTROL a cui la scheda risponde in 0,12 µs impiega
+  9,3–9,8 µs per tornare all'host, quindi la maggior parte del tempo è stack
+  dell'host e switch.
+- **Velocità in ingresso.** L'host invia i DATA da Python e non può saturare
+  la scheda: la velocità in ingresso sulla scheda non è misurata.
+
+<figure id="fig-u280-board" class="results-figure" markdown="span">
+
+![Velocità RESULT e tempo dall'ultimo DATA al primo RESULT per otto coppie di formati, top della scheda simulato e scheda U280.](../../assets/images/evaluation/u280_board-it.svg){ loading=lazy }
+
+<figcaption>Stesse riduzioni: due rank da 4096 elementi, 250 MHz. Rombi: top
+della scheda simulato, tempi al MAC. Barre e punti: la scheda, mediane e
+singole esecuzioni; velocità sul clock della NIC, tempi sul clock dell'host.
+Tra parentesi: i frame RESULT per riduzione. Le velocità contano i byte dei
+frame più preambolo, FCS e intervallo, quindi la velocità di linea è
+100 Gbit/s; il MAC simulato muove 99 Gbit/s di beat e non ha intervalli, il
+che porta i suoi valori appena sopra.</figcaption>
+</figure>
+
 ??? info "Sorgenti delle misure"
 
     Le figure sono copiate dagli asset di valutazione della tesi. Il throughput
@@ -125,6 +172,8 @@ otto tile.</figcaption>
     Le velocità del profilo U280 provengono dalla regressione del commit
     `812a183`, suite `rtl-u280-profile` e `rtl-result-wide-target`; valori e
     script dei grafici sono in `experiments/05-experiment-u280-release/`.
+    Le misure sulla scheda, con le catture e gli script che le hanno prese e
+    disegnate, sono in `experiments/06-experiment-u280-board/`.
 
-Le prestazioni sulla scheda e le collettive più lunghe o multi-switch richiedono
-[ulteriori misure](../5-future-works/hardware.md).
+L'ingresso a velocità di linea sulla scheda e le collettive più lunghe o
+multi-switch richiedono [ulteriori misure](../5-future-works/hardware.md).

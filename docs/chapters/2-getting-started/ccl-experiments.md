@@ -1,3 +1,7 @@
+---
+description: "Install the PRISM collective library and run the simulation and board experiments."
+---
+
 # 2.1 CCL and experiments
 
 An experiment describes a workload and collects observations. The CCL owns
@@ -75,3 +79,9 @@ backend produces cycle-level measurements. In
 `experiments/02-experiment-numbergroup-single`, `--input-format` and
 `--output-format` select native rank input and native or exact Kulisch RESULT.
 Exact Kulisch results are available as `rank_values`, not FP32 `rank_bits`.
+
+`experiments/06-experiment-u280-board` runs one reduction through two
+backends: `--backend sim` drives the simulated U280 board top at its MAC ports,
+and `--backend board` drives a real card over raw Ethernet from a Linux host.
+The same code checks the results and measures both runs, so simulation and
+card can be compared directly ([4.1 Performance](../4-results/performance.md#on-the-u280-board)).

@@ -1,3 +1,7 @@
+---
+description: "prism_single_control_plane: STAGE, COMMIT and release of a PRISM collective operation."
+---
+
 # `prism_single_control_plane`
 
 `prism_single_control_plane` owns the one-context in-band CONTROL lifecycle for

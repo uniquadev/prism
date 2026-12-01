@@ -1,11 +1,16 @@
+---
+description: "PRISM throughput and latency in RTL simulation, and the same reductions measured on a real Alveo U280 at 100 GbE."
+---
+
 # 4.1 Performance
 
 The SINGLE datapath is evaluated in RTL simulation with a 4 ns period.
 Throughput and AllReduce response use two ranks on separate ports;
 final-contribution latency uses eight ranks on one full-duplex port. These
-first four sections use the two-port core with both arithmetic paths; the
-[last section](#line-rate-of-the-u280-profile) repeats the rate measurements
-on the released one-port U280 profile.
+first four sections use the two-port core with both arithmetic paths. The
+[fifth](#line-rate-of-the-u280-profile) repeats the rate measurements on the
+one-port U280 profile, and the [last](#on-the-u280-board) runs its bitstream
+on the card.
 
 ## DATA throughput
 
@@ -110,6 +115,45 @@ frames, so the core outpaces its port in every measured case.
 sparse AUTO bar counts AXI frame bytes of the worst of eight tiles.</figcaption>
 </figure>
 
+## On the U280 board
+
+The same reductions ran on the simulated board top and on a real Alveo U280 at
+CloudLab, with the stable 250 MHz bitstream. Two ranks of 4096 elements each
+are reduced for eight format pairs; one host plays both ranks and reaches the
+card through the 100G port of the cluster switch. The simulation drives the MAC
+ports of `prism_u280_top` at the pace of a 100G MAC; the card runs each
+reduction ten times, five on the host clock and five on the clock of the
+host's network card. The same code checks and times both.
+
+- **Results.** All 8 simulated and **all 80 board reductions are correct**.
+- **RESULT rate.** At the simulated MAC every burst leaves at line rate. On the
+  card the medians are **87–95 Gbit/s**, timed by the hardware clock of the
+  host's ConnectX-5. Kulisch output, 128 frames per reduction, never drops below
+  93 Gbit/s. Bursts with native or AUTO output sometimes pause once in the
+  middle, for one to a few microseconds, which pulls single runs down to
+  24–60 Gbit/s; the simulation does not show the pause, and its cause is
+  still open.
+- **Latency.** From the last DATA frame to the first RESULT frame the simulated
+  card takes **0.7–0.8 µs** with Kulisch or AUTO output and **1.7 µs** with a
+  native format. Seen from the host, the same interval
+  is 11–17 µs: a CONTROL frame that the card answers in 0.12 µs needs
+  9.3–9.8 µs to come back to the host, so most of the time is host stack and
+  switch.
+- **Input rate.** The host sends DATA from Python and cannot load the card, so
+  the input rate on the card is not measured.
+
+<figure id="fig-u280-board" class="results-figure" markdown="span">
+
+![RESULT rate and last-DATA-to-first-RESULT time of eight format pairs, simulated board top against the U280 board.](../../assets/images/evaluation/u280_board-en.svg){ loading=lazy }
+
+<figcaption>Same reductions: two ranks of 4096 elements, 250 MHz. Diamonds:
+simulated board top, times at the MAC. Bars and dots: the board, medians and
+single runs; rates on the NIC clock, times on the host clock. In brackets:
+RESULT frames per reduction. Rates count frame bytes plus preamble, FCS and
+gap, so the line rate is 100 Gbit/s; the simulated MAC moves 99 Gbit/s of beats
+and has no gaps, which puts its values just above.</figcaption>
+</figure>
+
 ??? info "Evidence sources"
 
     The figures are copied from the thesis evaluation assets. Throughput uses
@@ -121,6 +165,8 @@ sparse AUTO bar counts AXI frame bytes of the worst of eight tiles.</figcaption>
     U280 profile rates come from the regression of commit `812a183`, suites
     `rtl-u280-profile` and `rtl-result-wide-target`; the values and the plotting
     script are in `experiments/05-experiment-u280-release/`.
+    The board measurements, with the raw captures and the scripts that took
+    and plotted them, are in `experiments/06-experiment-u280-board/`.
 
-On-board performance and longer or multi-switch collectives require
+Line-rate input on the board and longer or multi-switch collectives require
 [further measurements](../5-future-works/hardware.md).

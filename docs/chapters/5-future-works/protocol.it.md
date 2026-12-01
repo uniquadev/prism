@@ -1,3 +1,7 @@
+---
+description: "Estensioni del protocollo PRISM: NumberGroup Kulisch compressi e interoperabilità RoCE."
+---
+
 # 5.2 Protocollo
 
 ## Compressione degli accumulatori

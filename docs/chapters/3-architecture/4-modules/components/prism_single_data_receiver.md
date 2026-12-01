@@ -1,3 +1,7 @@
+---
+description: "prism_single_data_receiver: validation and admission of DATA frames in PRISM."
+---
+
 # `prism_single_data_receiver`
 
 `prism_single_data_receiver` validates a complete NumberGroup DATA frame before

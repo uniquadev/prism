@@ -1,3 +1,7 @@
+---
+description: "Run the PRISM tests, the experiments and the Alveo U280 board build."
+---
+
 # 2. Getting started
 
 PRISM contains the canonical software library in `repo/prism-ccl` and the RTL

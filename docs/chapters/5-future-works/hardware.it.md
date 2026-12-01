@@ -1,19 +1,29 @@
+---
+description: "Sviluppi hardware di PRISM: ingresso a velocità di linea sulla U280 e datapath multi-switch."
+---
+
 # 5.1 Hardware
 
 ## Test sulla scheda
 
-**Evidenze attuali.** La simulazione RTL verifica funzionalità e risultati
-numerici e misura throughput e latenze nelle configurazioni SINGLE studiate. La
-[build a una porta per la U280](../2-getting-started/u280.md) rispetta i vincoli
-di timing a 250 MHz, le sue [risorse](../4-results/resources.md) sono misurate
-dopo il routing, e una simulazione dell'intero top della scheda esegue riduzioni
-dal driver della libreria.
+**Evidenze attuali.** La [build a una porta per la U280](../2-getting-started/u280.md)
+rispetta i vincoli di timing a 250 MHz e funziona su una scheda reale di
+CloudLab. Le stesse riduzioni, eseguite sul top della scheda simulato e sulla
+scheda, danno risultati corretti in entrambi i casi, e la scheda invia i frame
+RESULT vicino alla velocità di linea di 100 Gbit/s
+([misure](../4-results/performance.md#sulla-scheda-u280)).
 
-**Implementazione.** Portare su il link a 100G verso uno switch o una NIC ed
-eseguire sulla scheda le riduzioni di `prism-single`.
+**Implementazione.**
 
-**Valutazione.** Misurare throughput, tempo di risposta e potenza sulla scheda e
-confrontarli con la simulazione RTL.
+- Inviare i DATA a velocità di linea da un generatore di pacchetti, come TRex o
+  DPDK, invece che dall'host Python.
+- Trovare la causa delle pause a metà raffica dell'uscita nativa e AUTO sulla
+  scheda, che il top simulato non mostra.
+- Costruire e provare la build con RS-FEC attivo; il bitstream pubblicato lo
+  ha disattivato.
+
+**Valutazione.** Misurare velocità in ingresso, latenza sulla scheda e potenza,
+e confrontarle con la simulazione RTL.
 
 ## Multi-switch
 

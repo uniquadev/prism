@@ -1,7 +1,11 @@
+---
+description: "Next steps for PRISM: line-rate tests on the board, multi-switch reductions, protocol and number formats."
+---
+
 # 5. Future work
 
 The thesis identifies the following extensions beyond the current SINGLE
-prototype. Physical validation and multi-switch integration come first;
+prototype. Line-rate tests on the board and multi-switch integration come first;
 additional collectives, numerical formats, and application-level studies build
 on those capabilities.
 
@@ -13,5 +17,6 @@ on those capabilities.
 | [Applications](applications.md) | Effects of exact reductions on convergence and time to solution in AI and HPC. |
 
 These pages distinguish current evidence from the implementation and evaluation
-still required. The U280 board build meets timing and its resources are
-measured; on-board performance and power remain to be measured.
+still required. The U280 board build meets timing and runs correct reductions
+on a real card; line-rate input, power on the card and multi-switch operation
+remain to be measured.

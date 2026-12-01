@@ -1,3 +1,7 @@
+---
+description: "Decodificare i frame PRISM CONTROL, DATA e RESULT in Wireshark con il dissector Lua di PRISM."
+---
+
 # Ispezionare il traffico PRISM con Wireshark
 
 PRISM include il dissector Lua `repo/prism-ccl/wireshark/prism.lua` per il

@@ -1,3 +1,7 @@
+---
+description: "Architettura di PRISM: protocollo, pipeline collettiva, parametri e moduli RTL."
+---
+
 # 3. Architettura
 
 <figure id="fig-architecture-overview" class="architecture-figure" markdown="span">

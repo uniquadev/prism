@@ -1,3 +1,7 @@
+---
+description: "Stream, backpressure and ordering contracts between the stages of the PRISM datapath."
+---
+
 # 3.4.1 Datapath contracts
 
 PRISM has one wire ABI and several internal transfer units. Ethernet fields and

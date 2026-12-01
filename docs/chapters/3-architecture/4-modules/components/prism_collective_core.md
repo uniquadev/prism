@@ -1,3 +1,7 @@
+---
+description: "prism_collective_core: the port-parameterized collective core of PRISM."
+---
+
 # `prism_collective_core`
 
 `prism_collective_core` is the production-independent composition boundary. It

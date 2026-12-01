@@ -1,3 +1,7 @@
+---
+description: "How exact network reductions could affect convergence and time to solution in AI and HPC."
+---
+
 # 5.4 Applications
 
 ## Convergence

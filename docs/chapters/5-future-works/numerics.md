@@ -1,3 +1,7 @@
+---
+description: "More collectives, operators, accumulation policies and shared-scale formats for PRISM."
+---
+
 # 5.3 Numerical formats
 
 ## Collectives

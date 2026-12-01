@@ -1,3 +1,7 @@
+---
+description: "Why floating-point sums depend on the order of their terms, and how exact Kulisch accumulation makes network reductions reproducible."
+---
+
 # Floating-Point Reproducibility
 
 Floating-point reproducibility is a correctness property of the collective offload, not only a numerical-analysis detail. In an in-network collective, the effective reduction order can be affected by packet arrival time, VOQ arbitration, backpressure, egress scheduling, tree shape, and rank-to-port placement. This is a problem for IEEE-style floating-point addition: floating-point addition is rounded after each operation and is therefore not associative.

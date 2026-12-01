@@ -1,3 +1,7 @@
+---
+description: "prism_numbergroup_auto_partial_sender: lossless AUTO encoding of exact partial sums in PRISM."
+---
+
 # `prism_numbergroup_auto_partial_sender`
 
 `prism_numbergroup_auto_partial_sender` exports exact or already-rounded FP32

@@ -1,3 +1,7 @@
+---
+description: "Come le riduzioni esatte in rete possono influire su convergenza e tempo di soluzione in AI e HPC."
+---
+
 # 5.4 Applicazioni
 
 ## Convergenza

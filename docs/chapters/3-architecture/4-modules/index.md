@@ -1,3 +1,7 @@
+---
+description: "The RTL modules of PRISM and the contracts between them."
+---
+
 # 3.4 RTL modules
 
 This chapter moves from integration boundaries to the state-owning blocks of

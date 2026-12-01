@@ -1,3 +1,7 @@
+---
+description: "Decode PRISM CONTROL, DATA and RESULT frames in Wireshark with the PRISM Lua dissector."
+---
+
 # Inspect PRISM traffic with Wireshark
 
 <figure markdown="span">

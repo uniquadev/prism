@@ -1,18 +1,27 @@
+---
+description: "Hardware work ahead for PRISM: line-rate input on the U280 and the multi-switch datapath."
+---
+
 # 5.1 Hardware
 
 ## Board testing
 
-**Current evidence.** RTL simulation provides functional and numerical checks
-and throughput/latency measurements for the tested SINGLE configurations. The
-one-port [U280 board build](../2-getting-started/u280.md) meets timing at
-250 MHz, its [resources](../4-results/resources.md) are measured after routing,
-and a simulation of the whole board top runs reductions from the library driver.
+**Current evidence.** The one-port [U280 board build](../2-getting-started/u280.md)
+meets timing at 250 MHz and runs on a real card at CloudLab. The same
+reductions, run on the simulated board top and on the card, return correct
+results on both, and the card sends RESULT frames close to the 100 Gbit/s line
+rate ([measurements](../4-results/performance.md#on-the-u280-board)).
 
-**Implementation.** Bring the 100G link up against a switch or NIC and run the
-reductions of `prism-single` on the card.
+**Implementation.**
 
-**Evaluation.** Measure throughput, response time, and power on the board, and
-compare them with the RTL simulation.
+- Send DATA at line rate from a packet generator, such as TRex or DPDK,
+  instead of the Python host.
+- Find the cause of the mid-burst pauses of native and AUTO output on the
+  card, which the simulated board top does not show.
+- Build and test with RS-FEC on; the published bitstream has it off.
+
+**Evaluation.** Measure the input rate, the latency at the card and the power
+on the board, and compare them with the RTL simulation.
 
 ## Multi-switch
 

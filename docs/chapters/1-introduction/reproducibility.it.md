@@ -1,3 +1,7 @@
+---
+description: "Perché le somme in virgola mobile dipendono dall'ordine dei termini e come l'accumulo esatto Kulisch rende riproducibili le riduzioni in rete."
+---
+
 # Riproducibilità in virgola mobile
 
 La riproducibilità in virgola mobile è una proprietà di correttezza

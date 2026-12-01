@@ -1,3 +1,7 @@
+---
+description: "Quanto traffico RESULT richiedono le riduzioni esatte, con AUTO e compressione adattiva."
+---
+
 # 4.2 Traffico
 
 L'accumulo esatto può richiedere un risultato più ampio del formato di ingresso.

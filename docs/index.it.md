@@ -1,5 +1,6 @@
 ---
-title: PRISM
+title: Riduzioni esatte in rete su FPGA
+description: "PRISM è un prototipo FPGA open source che calcola riduzioni collettive nella rete con accumulo esatto Kulisch, sulla AMD Alveo U280 a 100 GbE."
 ---
 
 # ![PRISM](assets/images/prism_logo.png){ .prism-logo .off-glb width="260" height="58" } {#prism .prism-title}
@@ -8,10 +9,12 @@ PRISM (**Precision-aware Reduction In-Switch Module**) è un prototipo RTL open
 source per lo studio delle operazioni collettive in-network (INC) su FPGA. Il progetto studia
 come riduzioni collettive quali `REDUCE_SUM`[^mpi-reduce] possano essere
 parzialmente trasferite dallo stack di comunicazione dell'acceleratore host
-(CPU/GPU) al data plane della rete con attenzione alla riproducibilità. PRISM si colloca quindi nella direzione
+(CPU/GPU) al data plane della rete. PRISM si colloca quindi nella direzione
 aperta da Mellanox/NVIDIA SHARP[^sharp]: eseguire parte della riduzione
 nell'hardware di switching per diminuire il traffico agli endpoint e la latenza
-delle collettive.
+delle collettive. La riproducibilità è uno degli obiettivi principali del
+progetto: una riduzione calcolata nella rete deve restituire gli stessi bit
+qualunque sia l'ordine di arrivo dei contributi.
 
 !!! abstract "Obiettivo"
 

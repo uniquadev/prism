@@ -1,3 +1,7 @@
+---
+description: "prism_u280_top connects the PRISM core to a 100G port of the Alveo U280 through the OpenNIC CMAC subsystem."
+---
+
 # `prism_u280_top`
 
 `prism_u280_top` places `prism_collective_core` on an Alveo U280 with one 100G

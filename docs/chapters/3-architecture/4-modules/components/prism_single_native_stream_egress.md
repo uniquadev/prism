@@ -1,3 +1,7 @@
+---
+description: "prism_single_native_stream_egress: readout and RESULT frame generation in PRISM."
+---
+
 # `prism_single_native_stream_egress`
 
 `prism_single_native_stream_egress` reads completed SINGLE state, retains

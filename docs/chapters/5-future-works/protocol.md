@@ -1,3 +1,7 @@
+---
+description: "Protocol extensions for PRISM: compressed Kulisch NumberGroups and RoCE interoperability."
+---
+
 # 5.2 Protocol
 
 ## Accumulator compression

@@ -1,14 +1,17 @@
 site_name: PRISM
-site_description: Bachelor thesis documentation for primitive hardware for network computing.
+site_description: PRISM is an open-source FPGA prototype that computes collective reductions in the network with exact Kulisch accumulation, on the AMD Alveo U280 at 100 GbE.
 site_author: Lorenzo Cipolletti
 site_url: https://prism.uniqua.dev/
 copyright: Copyright &copy; 2026 Lorenzo Cipolletti
 
 docs_dir: docs
 site_dir: site
+exclude_docs: |
+  overrides/
 
 theme:
   name: material
+  custom_dir: docs/overrides
   language: en
   favicon: assets/images/favicon.svg
   logo: assets/images/prism_icon.svg
@@ -62,7 +65,7 @@ plugins:
         - locale: it
           name: Italiano
           build: true
-          site_description: Documentazione della tesi su primitive hardware per il calcolo in rete.
+          site_description: PRISM è un prototipo FPGA open source che calcola riduzioni collettive nella rete con accumulo esatto Kulisch, sulla AMD Alveo U280 a 100 GbE.
           theme:
             language: it
             palette:
@@ -127,7 +130,7 @@ plugins:
 
 nav:
   - "1. Introduction":
-      - index.md
+      - "PRISM": index.md
       - "1.1 Floating-Point Reproducibility": chapters/1-introduction/reproducibility.md
   - "2. Getting Started":
       - chapters/2-getting-started/index.md

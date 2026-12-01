@@ -1,3 +1,7 @@
+---
+description: "How much RESULT traffic exact reductions need, with AUTO packing and adaptive compression."
+---
+
 # 4.2 Traffic
 
 Exact accumulation can require a wider result than the input format. AUTO groups

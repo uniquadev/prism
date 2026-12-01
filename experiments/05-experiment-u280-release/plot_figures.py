@@ -1,7 +1,7 @@
 """Draw the U280 release figures: line rate, placement, and LUT and power budget.
 
 Every number comes from data.json; the placement view is a Vivado 2022.1
-screenshot of the routed v1.0.0 checkpoint. Writes PDF, SVG and PNG in English
+screenshot of the routed v1.0.0 checkpoint, whose floorplan the v1.1.0 build keeps. Writes PDF, SVG and PNG in English
 and Italian next to this script, or into --output.
 """
 
@@ -26,12 +26,17 @@ plt.rcParams.update({
     "mathtext.fontset": "stix",
     "pdf.fonttype": 42,
     "svg.fonttype": "none",
+    "svg.hashsalt": "prism",
 })
 
 INK = "#202020"
 MUTED = "#666666"
 BLUE = "#185D78"
 GRID = "#E6E6E3"
+# No dates or tool versions in the files, so a redraw gives the same bytes.
+METADATA = {"pdf": {"Creator": None, "Producer": None, "CreationDate": None},
+            "svg": {"Creator": None, "Date": None, "Format": None, "Type": None},
+            "png": {"Software": None}}
 # Colours Vivado was asked to highlight each block with in the screenshot.
 VIVADO = {
     "output_auto_numbergroup": "#FF961E",
@@ -62,8 +67,8 @@ TEXT = {
         "receive_and_control": "Receive and control",
         "port_100g": "100G port (CMAC, OpenNIC adapter)", "other": "Other logic",
         "luts": "LUTs", "power": "Power", "static": "static", "core": "PRISM core",
-        "port": "100G port", "lut_total": "529,840 LUTs, 40.6% of the device",
-        "power_total": "13.6 W estimated on chip", "cmac": "white frame: CMAC 0, QSFP0",
+        "port": "100G port", "lut_total": "527,764 LUTs, 40.5% of the device",
+        "power_total": "13.5 W estimated on chip", "cmac": "white frame: CMAC 0, QSFP0",
     },
     "it": {
         "data": "Ingresso DATA", "result": "Uscita RESULT", "sparse": "AUTO, valori esatti sparsi",
@@ -77,8 +82,8 @@ TEXT = {
         "receive_and_control": "Ricezione e controllo",
         "port_100g": "Porta 100G (CMAC, adattatore OpenNIC)", "other": "Altra logica",
         "luts": "LUT", "power": "Potenza", "static": "statica", "core": "core PRISM",
-        "port": "porta 100G", "lut_total": "529.840 LUT, il 40,6% del dispositivo",
-        "power_total": "13,6 W stimati sul chip", "cmac": "riquadro bianco: CMAC 0, QSFP0",
+        "port": "porta 100G", "lut_total": "527.764 LUT, il 40,5% del dispositivo",
+        "power_total": "13,5 W stimati sul chip", "cmac": "riquadro bianco: CMAC 0, QSFP0",
     },
 }
 
@@ -92,7 +97,7 @@ def save(fig, output: Path, stem: str, lang: str) -> None:
     for ext in ("pdf", "svg", "png"):
         fig.savefig(output / f"{stem}-{lang}.{ext}", dpi=220, facecolor="white",
                     bbox_inches="tight", pad_inches=0.04,
-                    metadata={"Date": None} if ext == "pdf" else None)
+                    metadata=METADATA[ext])
     plt.close(fig)
 
 

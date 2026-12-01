@@ -1,82 +1,81 @@
 {
   "build": {
-    "release": "v1.0.0",
+    "release": "v1.1.0",
     "tool": "Vivado 2022.1",
-    "date": "2026-10-15",
+    "date": "2026-11-25",
     "top": "prism_u280_top",
     "profile": "one 100G port (CMAC + OpenNIC packet adapter), 280-bit Kulisch, four exact banks, no FP32 path",
     "clock_mhz": 250,
-    "rs_fec": true,
-    "source": "make u280 (RS-FEC on), post_route_physopt reports of the published bitstream"
+    "rs_fec": false,
+    "source": "build.py RS_FEC:0, re-routed with 0.060 ns of extra setup uncertainty (route_margin.tcl); reports of the published bitstream"
   },
   "timing": {
-    "wns_ns": 0.005,
-    "whs_ns": 0.0,
+    "wns_ns": 0.042,
+    "whs_ns": 0.003,
     "failing_endpoints": 0,
-    "setup_endpoints": 1232927,
-    "hold_endpoints": 1232899,
-    "wns_rs_fec_off_ns": 0.01,
-    "source": "timing_summary.rpt; the RS-FEC-off value from the second published bitstream"
+    "setup_endpoints": 1270093,
+    "hold_endpoints": 1270065,
+    "source": "timing_summary.rpt"
   },
   "utilization": {
     "lut": {
-      "used": 529840,
+      "used": 527764,
       "device": 1303680,
-      "share": 40.64,
-      "slr1": 62.95,
-      "slr2": 59.7
+      "share": 40.48,
+      "slr1": 64.96,
+      "slr2": 57.21
     },
     "register": {
-      "used": 542583,
+      "used": 544014,
       "device": 2607360,
-      "share": 20.81,
-      "slr1": 38.78,
-      "slr2": 24.02
+      "share": 20.86,
+      "slr1": 39.36,
+      "slr2": 23.61
     },
     "bram_tile": {
       "used": 281,
       "device": 2016,
       "share": 13.94,
-      "slr1": 38.1,
-      "slr2": 3.72
+      "slr1": 39.36,
+      "slr2": 2.46
     },
     "dsp": {
-      "used": 2,
+      "used": 6,
       "device": 9024,
-      "share": 0.02,
-      "slr1": 0.07,
+      "share": 0.07,
+      "slr1": 0.2,
       "slr2": 0.0
     },
     "slr0_used": false,
     "slr_crossings": {
-      "used": 13984,
+      "used": 13939,
       "available": 23040,
-      "share": 60.69
+      "share": 60.5
     },
-    "source": "utilization.rpt"
+    "source": "utilization.rpt and report_utilization -slr on the routed checkpoint"
   },
   "lut_by_block": {
-    "output_auto_numbergroup": 361980,
-    "kulisch_arithmetic": 135517,
-    "receive_and_control": 13843,
-    "port_100g": 9932,
-    "other": 8568,
-    "prism_core": 519855,
-    "note": "Kulisch = striped exact banks (95,308) + final rounding (40,209); receive and control = receiver (5,944) + tile buffer (4,628) + control (3,271); 100G port = CMAC subsystem (9,221) + packet adapter (711); other = the remaining LUTs of the design.",
-    "source": "utilization_hierarchical.rpt"
+    "output_auto_numbergroup": 360400,
+    "kulisch_arithmetic": 137423,
+    "receive_and_control": 19020,
+    "port_100g": 9922,
+    "other": 999,
+    "prism_core": 517780,
+    "note": "Output = Kulisch-stream egress (352,806) + native egress (5,223) + output and response buffers (2,371); Kulisch = striped exact bank (97,201) + final rounding (40,222); receive and control = receiver (13,211) + tile buffer (2,462) + control (3,347); 100G port = CMAC subsystem (9,210) + packet adapter (712); other = the remaining LUTs of the design.",
+    "source": "report_utilization -hierarchical on the routed checkpoint"
   },
   "power_w": {
-    "total": 13.612,
-    "dynamic": 10.197,
-    "static": 3.415,
+    "total": 13.459,
+    "dynamic": 10.048,
+    "static": 3.411,
     "junction_c": 30.9,
-    "prism_core": 6.655,
-    "port_100g": 3.451,
+    "prism_core": 6.53,
+    "port_100g": 3.426,
     "other": 0.092,
-    "clocks": 3.799,
-    "clb_logic": 0.9,
-    "signals": 1.085,
-    "bram": 1.575,
+    "clocks": 3.797,
+    "clb_logic": 0.842,
+    "signals": 0.996,
+    "bram": 1.572,
     "gty": 2.322,
     "note": "Vectorless estimate, report_power on the routed checkpoint, 25 C ambient.",
     "source": "report_power and report_power -hier on the routed checkpoint"

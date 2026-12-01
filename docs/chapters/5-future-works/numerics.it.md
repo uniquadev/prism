@@ -1,3 +1,7 @@
+---
+description: "Nuove collettive, operatori, politiche di accumulo e formati a scala condivisa per PRISM."
+---
+
 # 5.3 Formati numerici
 
 ## Collettive

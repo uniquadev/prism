@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{#- Link previews (Open Graph, X) and structured data for search engines. -#}
+{% block extrahead %}
+  {%- set lang = "it" if config.theme.language == "it" else "en" -%}
+  {#- The i18n plugin builds index.it.md as a second home page. -#}
+  {%- set home = page and (page.is_homepage or page.file.src_uri.startswith("index.")) -%}
+  {%- if home and page.meta and page.meta.title -%}
+    {%- set title = config.site_name ~ ": " ~ page.meta.title -%}
+  {%- elif home -%}
+    {%- set title = config.site_name -%}
+  {%- elif page and page.meta and page.meta.title -%}
+    {%- set title = page.meta.title ~ " - " ~ config.site_name -%}
+  {%- elif page and page.title -%}
+    {%- set title = page.title | striptags ~ " - " ~ config.site_name -%}
+  {%- else -%}
+    {%- set title = config.site_name -%}
+  {%- endif -%}
+  {%- if page and page.meta and page.meta.description -%}
+    {%- set description = page.meta.description -%}
+  {%- else -%}
+    {%- set description = config.site_description -%}
+  {%- endif -%}
+  {%- set image = config.site_url ~ "assets/images/social-card.png" -%}
+  <meta property="og:type" content="{{ 'website' if home else 'article' }}">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  {%- if page and page.canonical_url %}
+  <meta property="og:url" content="{{ page.canonical_url }}">
+  {%- endif %}
+  <meta property="og:locale" content="{{ 'it_IT' if lang == 'it' else 'en_US' }}">
+  <meta property="og:image" content="{{ image }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="PRISM: Precision-aware Reduction In-Switch Module">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title }}">
+  <meta name="twitter:description" content="{{ description }}">
+  <meta name="twitter:image" content="{{ image }}">
+  {%- if home %}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareSourceCode",
+      "name": "PRISM",
+      "alternateName": "Precision-aware Reduction In-Switch Module",
+      "description": {{ description | tojson }},
+      "url": {{ page.canonical_url | tojson }},
+      "codeRepository": "https://github.com/uniquadev/prism",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "programmingLanguage": ["SystemVerilog", "Python"],
+      "author": {"@type": "Person", "name": "Lorenzo Cipolletti"},
+      "inLanguage": {{ lang | tojson }},
+      "image": {{ image | tojson }}
+    }
+  </script>
+  {%- endif %}
+{% endblock %}
