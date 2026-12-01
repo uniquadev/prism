@@ -9,7 +9,64 @@ protocol encoding and operation lifecycle; the backend owns execution. A device
 build defines the compiled hardware. Keeping those responsibilities separate
 avoids specifying the same capabilities or buffer sizes twice.
 
-## Example
+## Communication example
+
+This talks to a PRISM node from a Linux host over raw Ethernet (run it as
+root). It asks the node for its capabilities, then runs a two-rank reduction
+and checks the sum. The host plays the manager and both ranks; the U280 build
+answers the query with `ACK INVALID`, since it advertises no capability records.
+
+```python
+import asyncio
+import time
+
+from prism_ccl.application.single import run_single
+from prism_ccl.board import U280
+from prism_ccl.cli.single_run import reduction
+from prism_ccl.domain.model import ConcreteFormat, OperationKey, ResultWirePolicy
+from prism_ccl.transport.raw import RawEthernetTransport
+from prism_ccl.wire.control import (
+    ControlCommand,
+    ControlPacket,
+    decode_control_frame,
+    encode_control_frame,
+)
+from prism_ccl.wire.data import PacketClass
+
+
+async def main(link: RawEthernetTransport) -> None:
+    # Ask the node for its capabilities: any answer proves link and core work.
+    query = ControlPacket(
+        operation=OperationKey(job_id=1, group_id=1, operation_id=1),
+        command=ControlCommand.CAPS_QUERY,
+        transaction_id=1,
+    )
+    await link.send(
+        0,
+        encode_control_frame(query, destination_mac=U280.node, source_mac=U280.manager, mtu=1500),
+    )
+    answer = decode_control_frame(await link.receive(PacketClass.CONTROL, port=0), mtu=1500)
+    print("node answered:", answer.command.name, answer.status.name)
+
+    # Two ranks reduce 4096 FP32 values; rank 1 receives the sum.
+    scenario, binding, expected = reduction(
+        ConcreteFormat.FP32,
+        ResultWirePolicy.FP32,
+        4096,
+        key=OperationKey(job_id=time.time_ns(), group_id=1, operation_id=1),
+    )
+    outcome = await run_single(scenario, binding, link)
+    print("result correct:", outcome.rank_values == {1: expected})
+
+
+# The host interface on the node's link, e.g. the one cabled to the U280.
+with RawEthernetTransport({0: "eth0"}) as link:
+    asyncio.run(main(link))
+```
+
+`prism-probe` and `prism-single` run the same two steps from the command line.
+
+## Simulation example
 
 This runs a two-rank `REDUCE(SUM)` on one `SINGLE` node through the CCL software
 packet model. The result goes to `rank0`.
@@ -67,21 +124,14 @@ result = asyncio.run(
 assert result.rank_bits == {0: fp32(values=[5, 7, 9]).bits}
 ```
 
-The default policy is `KULISCH_FIXED` accumulation with `AUTO` partial transport.
-The example passes the software backend explicitly to `run_async`; `world.run()`
-is the synchronous software-only convenience method. The RTL tests instead
-pass `CocotbSingleBackend(dut, prism_name="s")` after
-constructing a topology and capability catalog matching the compiled SINGLE
-device. A scenario can only be attempted once per world. See
-`repo/prism-hdl/verification/ccl/examples.py` for a complete RTL binding.
-The software model and RTL share the scenario contract, but only the RTL
-backend produces cycle-level measurements. In
-`experiments/02-experiment-numbergroup-single`, `--input-format` and
-`--output-format` select native rank input and native or exact Kulisch RESULT.
-Exact Kulisch results are available as `rank_values`, not FP32 `rank_bits`.
+Passing `CocotbSingleBackend(dut, prism_name="s")` instead runs the same
+scenario on the RTL in simulation; `repo/prism-hdl/verification/ccl/examples.py`
+has a complete binding. Native results come back in `rank_bits`, exact Kulisch
+ones in `rank_values`.
 
-`experiments/06-experiment-u280-board` runs one reduction through two
-backends: `--backend sim` drives the simulated U280 board top at its MAC ports,
-and `--backend board` drives a real card over raw Ethernet from a Linux host.
-The same code checks the results and measures both runs, so simulation and
-card can be compared directly ([4.1 Performance](../4-results/performance.md#on-the-u280-board)).
+## Experiments
+
+`experiments/02-experiment-numbergroup-single` measures reductions on the RTL,
+and `experiments/06-experiment-u280-board` runs the same reduction on the
+simulated board top and on a real card
+([4.1 Performance](../4-results/performance.md#on-the-u280-board)).
