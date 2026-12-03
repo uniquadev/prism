@@ -14,6 +14,8 @@ script. Every frame uses the same icons and the same arrow code:
 from __future__ import annotations
 
 import math
+import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -39,6 +41,32 @@ LEGEND = {
     "data": "DATA",
     "result": "RESULT",
     "progress": "PROGRESS",
+}
+
+# Output language: "en" (default) or "it". Italian files get a -it.svg suffix.
+LANG = os.environ.get("PRISM_LANG", "en")
+# Italian text of the labels; protocol names (CONTROL, STAGE, rank0...) stay as they are.
+TEXT_IT = {
+    "host runtime": "runtime dell'host",
+    "CONTROL ACK": "ACK CONTROL",
+    "ARRIVE": "ARRIVO",
+    "ACTIVE": "ATTIVO",
+    "waits for both ranks": "attende entrambi i rank",
+    "waits for all four ranks": "attende tutti e quattro i rank",
+    "DATA from rank0": "DATA da rank0",
+    "DATA from rank1": "DATA da rank1",
+    "same range i": "stesso intervallo i",
+    "range i": "intervallo i",
+    "context freed": "contesto liberato",
+    "context still installed": "contesto ancora installato",
+    "generation kept": "generation conservata",
+    "local context": "contesto locale",
+    "own bindings only": "solo binding propri",
+    "for L0": "per L0",
+    "for L1": "per L1",
+    "RESULT, path A": "RESULT, percorso A",
+    "RESULT, path B": "RESULT, percorso B",
+    "COMPLETE from S0, L0, L1": "COMPLETE da S0, L0, L1",
 }
 
 Point = tuple[float, float]
@@ -275,6 +303,8 @@ class Frame:
     # ---- output ------------------------------------------------------------
 
     def save(self, path: Path) -> None:
+        if LANG == "it":
+            path = path.with_name(f"{path.stem}-it{path.suffix}")
         heads = "".join(
             f'<marker id="head-{kind}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" '
             f'markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" '
@@ -290,12 +320,16 @@ class Frame:
                 f'<text x="{x + 56}" y="{y + 7}" font-size="21" fill="#444">{LEGEND[kind]}</text>'
             )
             x += 56 + text_width(LEGEND[kind], 21) + 36
+        body = "".join(self.parts) + legend
+        if LANG == "it":
+            body = re.sub(r">([^<>]+)<",
+                          lambda m: ">" + TEXT_IT.get(m.group(1), m.group(1)) + "<", body)
         path.write_text(
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{self.width}" height="{self.height}" '
             f'viewBox="0 0 {self.width} {self.height}" '
             f'font-family="{FONT}"><defs>{heads}</defs>'
             f'<rect width="{self.width}" height="{self.height}" fill="#fff"/>'
-            + "".join(self.parts) + legend + "</svg>\n",
+            + body + "</svg>\n",
             encoding="utf-8",
             newline="\n",
         )
@@ -411,7 +445,7 @@ def single_node() -> None:
     f.text(*status, "ACTIVE", colour=COLOURS["ack"], size=22, anchor="start", weight=700)
     coord = (AM1[0], 400)
     f.box(*coord, "Host Coordinator", colour=runtime, size=22)
-    f.arrow("runtime", [(AM1[0], AM1[1] + 70), (AM1[0], coord[1] - 22)], "START_GRANT", side=-1)
+    f.arrow("runtime", [(AM1[0], AM1[1] + 70), (AM1[0], coord[1] - 22)], "START_GRANT", side=1)
     bus = 480
     f.wire("runtime", [(AM1[0], coord[1] + 22), (AM1[0], bus), (r1x - 60, bus)], start=MARGIN)
     for rx, ry in RANKS1:
